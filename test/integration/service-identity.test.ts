@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {DatabaseService} from '../../src/infrastructure/database/database.service.js';
 import {loadInfrastructureConfig} from '../../src/infrastructure/config.js';
 import {ownedPostgres} from '../../src/infrastructure/checkpoint/ownership.js';
-import {AuthRepository} from '../../src/infrastructure/tasks/auth.repository.js';
+import {AuthRepository} from '../../src/infrastructure/auth/auth.repository.js';
 import {TaskRepository} from '../../src/infrastructure/tasks/task.repository.js';
 import {TaskCreationService} from '../../src/modules/tasks/task-creation.service.js';
 import {TaskExecutionStore} from '../../src/infrastructure/consumer/task-execution.store.js';

@@ -1,7 +1,7 @@
 import {Body,Controller,Get,Headers,HttpCode,Inject,Post,Query,Res,UnauthorizedException} from '@nestjs/common';
 import type {ServerResponse} from 'node:http';
 import type {z} from 'zod';
-import {AuthRepository} from '../../infrastructure/tasks/auth.repository.js';
+import {AuthRepository} from '../../infrastructure/auth/auth.repository.js';
 import {AUTH_CONFIG} from './auth-config.js';
 import type {AuthConfig} from './auth-config.js';
 import {csrfFor,readSessionCookie,requireCsrf,sessionCookie,createSessionToken} from './session-token.js';

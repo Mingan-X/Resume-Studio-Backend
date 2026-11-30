@@ -7,7 +7,7 @@ import { idempotencyKeySchema } from '../../contracts/tasks.js';
 import { RequestValidationError, ZodValidationPipe } from '../../infrastructure/http/zod-validation.pipe.js';
 import { receiveResume } from '../../infrastructure/http/resume-multipart.js';
 import { ResumeService } from './resume.service.js';
-import {LifecycleRepository} from '../../infrastructure/tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../../infrastructure/lifecycle/lifecycle.repository.js';
 import {IDENTITY} from '../identity/identity.module.js';
 import type {IdentityPort} from '../identity/identity.module.js';
 

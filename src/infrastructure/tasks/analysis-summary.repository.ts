@@ -14,7 +14,7 @@ import { matchPlanSchema, requirementExecutionSchema } from '../../contracts/mat
 import { candidateSetContentSchema } from '../../contracts/candidates.js';
 import { requestHash } from '../../modules/tasks/request-hash.js';
 import { analysisNodeArtifactSchema } from '../../contracts/analysis-graph.js';
-import { insertFinalReport } from './report-snapshot.js';
+import { insertFinalReport } from '../reports/report-snapshot.js';
 
 async function summarize(tx: Prisma.TransactionClient, claim: ExecutionClaim, errors: { profileError: unknown; matchingError: unknown }) {
   const where = { ownerId_taskId: { ownerId: claim.ownerId, taskId: claim.message.taskId } };

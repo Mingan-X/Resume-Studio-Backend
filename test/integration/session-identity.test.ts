@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createApi } from '../../src/bootstrap-api.js';
 import { loadConfig } from '../../src/modules/config/app-config.js';
-import { AuthRepository } from '../../src/infrastructure/tasks/auth.repository.js';
+import { AuthRepository } from '../../src/infrastructure/auth/auth.repository.js';
 import { DatabaseService } from '../../src/infrastructure/database/database.service.js';
 import { loadInfrastructureConfig } from '../../src/infrastructure/config.js';
 import { ownedPostgres } from '../../src/infrastructure/checkpoint/ownership.js';

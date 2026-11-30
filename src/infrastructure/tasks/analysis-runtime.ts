@@ -41,7 +41,7 @@ import { normalizeEmployment } from '../../modules/analysis/dates.js';
 import { JobCorpusRepository } from '../jobs/corpus.repository.js';
 import { ScoringRepository } from './scoring.repository.js';
 import { ScoringPolicyRepository } from './scoring-policy.repository.js';
-import {LifecycleRepository} from './lifecycle.repository.js';
+import {LifecycleRepository} from '../lifecycle/lifecycle.repository.js';
 
 export function createAnalysisRuntime(database: DatabaseService, identity: IdentityPort, checkpoint: CheckpointConfig,
   model: ModelExecutor, embedding: EmbeddingExecutor, vector: JobIndexVector,

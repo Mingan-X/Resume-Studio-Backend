@@ -81,7 +81,18 @@ pnpm run build
 pnpm run start:api
 ```
 
-访问 [健康检查](http://127.0.0.1:3000/health)。另开终端运行 `pnpm run start:worker`；前台 Ctrl+C 关闭。
+访问 [健康检查](http://127.0.0.1:3000/health)。`start:worker` 仅用于空进程启动与退出检查。处理业务任务请按下表选择角色，先按[本地部署](docs/deployment.md)准备服务和拓扑，分析和索引角色还需相应的模型配置。
+
+| 用途 | 本地命令 | 发布监督角色 |
+|---|---|---|
+| 接收 HTTP 请求 | `pnpm run start:api` | `api` |
+| 发布待发消息（一个有界批次） | `pnpm run outbox:publish` | `publisher` |
+| 领取消费分析任务 | `pnpm run tasks:consume:analysis` | `analysis` |
+| 领取消费岗位索引任务 | `pnpm run tasks:consume:index` | `index` |
+| 扫描并恢复分析、索引任务 | `pnpm run analysis:reconcile reconcile-watch`、`pnpm run index:reconcile reconcile-watch` | `analysis-reconciler`、`index-reconciler` |
+| 执行保留和删除作业 | `pnpm run data:cleanup watch` | `lifecycle` |
+
+本地业务联调时，先创建对应任务，再运行发布器和该类型的消费者。分析消费者完成会话时输出 `ANALYSIS_CONSUMER_FINISHED`，索引消费者输出 `INDEX_CONSUMER_FINISHED`；核对 `received` 和 `acknowledged`。发布环境由监督脚本重复启动有界进程。无模型凭证时，可用[集成测试](docs/testing.md)中的 `consumer.test.ts` 验证合成消息领取与 ACK。
 
 这条最小启动路径无需启动数据库或消息队列：infra:init 只生成本地配置，db:generate 只生成 Prisma 客户端。健康检查仅表示 API 可响应，不表示外部依赖就绪。完整基础设施启动见[本地部署](docs/deployment.md)；当前 Compose 只用于本地开发。
 

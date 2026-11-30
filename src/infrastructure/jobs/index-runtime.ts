@@ -9,7 +9,7 @@ import { TaskDeliveryHandler } from '../consumer/task-delivery.handler.js';
 import { PostgresExecutionLock } from '../consumer/task-execution.lock.js';
 import { consumerConfigSchema } from '../consumer/config.js';
 import type { ReconciliationConfig } from '../reconciliation/config.js';
-import {LifecycleRepository} from '../tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../lifecycle/lifecycle.repository.js';
 
 // Explicit composition boundary. Production callers must supply the configured real adapter;
 // tests opt into a synthetic port on their own fresh owner/collection, never a default fallback.

@@ -5,7 +5,7 @@ import {realAnalysisInputSchema} from '../../contracts/tasks.js';
 import {reportInputSchema} from '../../contracts/reports.js';
 import {analysisListItemSchema,analysisListSchema,analysisOptionsSchema,analysisOptionsQuerySchema} from '../../contracts/analysis-api.js';
 import {corpusManifestSchema} from '../../contracts/job-corpus.js';
-import {decodePage,nextPage} from './report.repository.js';
+import {decodePage,nextPage} from '../reports/report.repository.js';
 import {TaskNotFoundError} from '../../modules/tasks/task-errors.js';
 import {requestHash} from '../../modules/tasks/request-hash.js';
 import {RequestValidationError} from '../http/zod-validation.pipe.js';

@@ -14,6 +14,8 @@ import {TaskRepository} from '../../src/infrastructure/tasks/task.repository.js'
 import {analysisInput} from './task-inputs.js';
 import {defaultScoringPolicy} from '../../src/modules/scoring/default-policy.js';
 import {budgetUsageSchema} from '../../src/contracts/tasks.js';
+import { ReportRepository } from '../../src/infrastructure/reports/report.repository.js';
+import { ReportService } from '../../src/modules/reports/report.service.js';
 
 export async function verifyReportApi(database:DatabaseService,databaseUrl:string,owner:string,reportId:string,taskId:string){
  let ownerId=owner;
@@ -35,6 +37,27 @@ export async function verifyReportApi(database:DatabaseService,databaseUrl:strin
    dimensionWeights:defaultScoringPolicy.dimensionWeights.map(item=>({...item,weight:item.dimension==='engineering'?2:1}))}}]},key=randomUUID();
   const before=budgetUsageSchema.parse((await database.client.analysisTask.findUniqueOrThrow({where:{id:taskId}})).budgetUsage);
   const send=(body:unknown,k=key)=>fetch(`${base}/api/v1/reports/${reportId}/recompute`,{method:'POST',headers:{'content-type':'application/json','idempotency-key':k},body:JSON.stringify(body)});
+  const counts = () => database.client.$transaction([
+    database.client.scoreSet.count({ where: { ownerId } }),
+    database.client.rankingSnapshot.count({ where: { ownerId } }),
+    database.client.analysisReport.count({ where: { ownerId } }),
+    database.client.reportRecomputeRequest.count({ where: { ownerId } }),
+  ]);
+  const beforeFailure = await counts();
+  const failingService = new ReportService({ getOwnerId: async () => ownerId },
+    new ReportRepository({ client: { $transaction: work => database.client.$transaction(tx => work(new Proxy(tx, {
+      get(client, name, receiver) {
+        if (name !== 'reportRecomputeRequest') return Reflect.get(client, name, receiver);
+        return new Proxy(client.reportRecomputeRequest, {
+          get(model, method, target) {
+            if (method === 'create') return () => { throw new Error('TEST_REPORT_RECEIPT_WRITE_FAILED'); };
+            return Reflect.get(model, method, target);
+          },
+        });
+      },
+    }))) } }));
+  await assert.rejects(failingService.recompute(reportId, key, input), /TEST_REPORT_RECEIPT_WRITE_FAILED/);
+  assert.deepEqual(await counts(), beforeFailure);
   const [a,b]=await Promise.all([send(input),send(input)]);assert.equal(a.status,201);assert.equal(b.status,201);
   const revision=reportResponseSchema.parse(await a.json());assert.deepEqual(await b.json(),revision);assert.equal(revision.revision,2);assert.equal(revision.sourceReportId,reportId);
   assert.deepEqual(reportResponseSchema.parse(await(await fetch(`${base}/api/v1/reports/${reportId}`)).json()),original);

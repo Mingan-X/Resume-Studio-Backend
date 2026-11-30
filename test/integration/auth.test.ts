@@ -7,7 +7,7 @@ import {ApiModule} from '../../src/app-api.module.js';
 import {AuthModule} from '../../src/modules/auth/auth.module.js';
 import {configureHttp} from '../../src/bootstrap-api.js';
 import {loadConfig} from '../../src/modules/config/app-config.js';
-import {AuthRepository} from '../../src/infrastructure/tasks/auth.repository.js';
+import {AuthRepository} from '../../src/infrastructure/auth/auth.repository.js';
 import {DatabaseService} from '../../src/infrastructure/database/database.service.js';
 import {loadInfrastructureConfig} from '../../src/infrastructure/config.js';
 import {ownedPostgres} from '../../src/infrastructure/checkpoint/ownership.js';

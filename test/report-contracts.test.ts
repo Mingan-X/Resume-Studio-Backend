@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {lastEventIdSchema} from '../src/contracts/analysis-api.js';
-import {decodePage} from '../src/infrastructure/tasks/report.repository.js';
+import {decodePage} from '../src/infrastructure/reports/report.repository.js';
 import {EventStreamLimits} from '../src/modules/tasks/task-events.controller.js';
 import {recomputeRequestSchema} from '../src/contracts/reports.js';
 await test('S3.1 cursor/event IDs and recompute boundaries reject malformed or unknown fields',()=>{

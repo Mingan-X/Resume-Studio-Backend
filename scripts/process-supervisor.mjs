@@ -7,7 +7,7 @@ const commands = {
   index: ['dist/src/infrastructure/jobs/index-worker.cli.js', 'consume'], publisher: ['dist/src/infrastructure/outbox/cli.js', 'publish'],
   'analysis-reconciler': ['dist/src/infrastructure/tasks/analysis-worker.cli.js', 'reconcile-watch'],
   'index-reconciler': ['dist/src/infrastructure/jobs/index-worker.cli.js', 'reconcile-watch'],
-  lifecycle: ['dist/src/infrastructure/tasks/lifecycle.cli.js', 'watch'],
+  lifecycle: ['dist/src/infrastructure/lifecycle/lifecycle.cli.js', 'watch'],
 };
 const role = process.argv[2], command = Object.hasOwn(commands, role) ? commands[role] : undefined;
 if (!command || process.argv.length !== 3) { console.error(JSON.stringify({ code: 'SUPERVISOR_ROLE_INVALID' })); process.exit(1); }

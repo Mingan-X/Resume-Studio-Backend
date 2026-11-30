@@ -8,7 +8,7 @@ import { taskQuerySchema } from '../../contracts/task-api.js';
 import { idempotencyKeySchema } from '../../contracts/tasks.js';
 import { ZodValidationPipe, RequestValidationError } from '../../infrastructure/http/zod-validation.pipe.js';
 import { JobApiService } from './job-api.service.js';
-import {LifecycleRepository} from '../../infrastructure/tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../../infrastructure/lifecycle/lifecycle.repository.js';
 import {IDENTITY} from '../identity/identity.module.js';
 import type {IdentityPort} from '../identity/identity.module.js';
 function json(type: unknown) { if (typeof type !== 'string' || !/^application\/json(?:\s*;.*)?$/i.test(type)) throw new RequestValidationError(); }
