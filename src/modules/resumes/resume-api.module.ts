@@ -8,7 +8,7 @@ import { LocalStorage } from '../../infrastructure/storage/local-storage.js';
 import { IsolatedParser } from '../../infrastructure/parsing/isolation.js';
 import { ResumeService, RESUME_PARSER, RESUME_STORAGE } from './resume.service.js';
 import { ResumeController } from './resume.controller.js';
-import {LifecycleRepository} from '../../infrastructure/tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../../infrastructure/lifecycle/lifecycle.repository.js';
 
 @Module({})
 export class ResumeApiModule {

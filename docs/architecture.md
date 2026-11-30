@@ -1,6 +1,6 @@
 # Resume Studio 技术架构
 
-状态：API/空Worker、基础设施诊断、独立Checkpointer、合成图恢复、本地观测、S1.4合成任务创建/发布/消费、重试/隔离区、对账、Checkpoint/fence联合隔离、任务查询/取消API及OpenAPI生成已实现；S2.1/S2.2文件与岗位API已接入，S2.3真实索引任务处理器/召回/候选冻结正在阶段回归，模型真实调用仍延后；简历分析、业务分析图和报告部分属于目标设计。当前运行能力与限制见[README](../README.md)和[测试文档](testing.md)。六维Rubric、模型与Embedding选择见[待决策事项](development-roadmap.md#6-待决策事项)；第三方参考见[源码分析](reference-research.md)，版本依据见[兼容性说明](dependency-compatibility.md)。
+状态：简历上传与解析、岗位发布与索引、分析图、报告重算、会话身份与数据生命周期已接线。真实模型与 embedding 质量、目标部署仍待验收。[当前实现](../README.md)、[测试范围](testing.md)和[逐次验证](progress.md)分别记录这些边界。
 
 ## 1. 核心概念与取舍
 
@@ -14,31 +14,27 @@
 
 **Checkpoint**：工作流状态快照及待完成节点，用于崩溃后继续；不替代任务记录、报告、授权或队列。Prisma 管业务表，官方 PostgresSaver 管自己的表，二者独立事务。
 
-当前Prisma Schema已有诊断表、Owner、两类任务与attempt/event/receipt/outbox/quarantine模型，以及T7合成NodeArtifact和SyntheticIndexTarget；已实现合成任务创建、发布、消费、重试、对账及Checkpoint联合恢复。S2.3已加入岗位索引处理器与真实Qdrant工程测试，简历分析处理器仍属目标设计。官方Checkpoint表由独立setup建立，供合成图使用。并发、超时、重试和租约参数尚未经过生产负载验证，Rubric等级、评分映射和权重等业务政策须单独审查。
+PostgreSQL 保存简历、岗位、输入快照、任务、Outbox、消费收据、节点产物、评分和报告。业务分析图与合成恢复图均通过官方 Checkpointer 保存图状态，独立 setup 初始化其表。并发、超时、重试和租约参数尚待目标环境验证。
 
 ## 2. 整体架构
 
-下图表示目标业务链路。当前运行边界如下；基础设施适配器存在不等于API/Worker已调用它们。
+API 按配置装配任务、简历、岗位、会话和就绪检查模块。后台进程通过[运行角色与本地命令](../README.md#本地运行)启动；`main-worker.ts` 保留作空进程启动检查。
 
-| 当前入口/模块 | 实际接线 | 验证边界 |
-|---|---|---|
-| API / 空Worker | main入口先校验配置再动态装配；默认API仅健康检查，TASK_API_ENABLED=true时额外动态装配TaskApiModule；Worker仅配置、日志及存活定时器 | 任务API仅固定开发owner/loopback；数据库查询和取消请求，不执行任务/模型或导出观测 |
-| TasksModule / IdentityModule | 显式register数据库连接；应用服务取得可信owner，再校验合成输入，通过TaskRepository写任务和Outbox | 默认固定开发主体，可替换身份provider；仅数据库创建/幂等，不含发布器、消费者或任务HTTP接口 |
-| OutboxModule | 显式注册身份、数据库与消息发布适配器，`outbox:publish`执行有界批次 | 短事务领取/发布/条件标记；无常驻轮询，消费者由ConsumerModule提供 |
-| ConsumerModule | `tasks:consume`按任务类型运行有界手动ACK会话；身份、执行存储和合成处理器通过Nest装配 | TaskAttempt/ConsumerReceipt、租约心跳与fence保护合成完成事件；未接入业务图或常驻调度 |
-| ReconciliationModule | `tasks:reconcile once/watch`按owner分页扫描两类任务，事务修复后调用Outbox发布器；T8包含取消请求 | 与消费者共享执行锁标识；恢复调度、按预算失败或无锁时取消，不凭空生成报告/Checkpoint成功终态 |
-| Checkpointer | 独立provision/setup与pg池；`tasks:consume:graph`显式装配CheckpointTaskHandler合成图 | 未知旧执行切换thread；确认实际执行收束或子进程退出才同thread续跑；产物/终态由业务fence保护，尚无真实简历图 |
-| ObservabilityModule | `test/fixtures/observability-graph.ts`使用官方CallbackHandler及手工OTel span；独立集成测试注册Nest模块 | 合成输入与关联/脱敏验证；未验证跨API/Worker传播或真实LLM |
-| 本地服务 | 单一resume-studio项目，业务三服务在default网络，Langfuse六服务在observability网络 | 独立账号/卷、双向独立启停；运行结果见开发进度；本机存储性能仍有限制 |
+| 运行角色 | 实际接线 |
+|---|---|
+| 分析消费者 | RabbitMQ 投递、执行租约、官方 PostgreSQL Checkpointer、分析图、评分及报告 |
+| 索引消费者 | 岗位版本、embedding 执行器、Qdrant 索引和就绪状态 |
+| 发布器与对账器 | 有界 Outbox 发布批次；分析和索引分别进行租约恢复、取消和重发 |
+| 生命周期执行器 | 保留与删除任务、分步清理和持久化进度 |
 
-合成恢复图与合成观测图是两套测试，不应将各自通过推断为完整业务图的恢复与观测已联调。
+基础设施测试另有合成消费者与合成恢复图。分析集成测试使用确定性模型验证业务流程；真实模型质量另行评测。部署角色、运行限制与连接数见[发布运维](release-operations.md)。
 
 ```mermaid
 flowchart LR
     B[Vue前端 / 开发客户端] --> API[NestJS API]
     API --> F[文件存储适配器]
     API --> PG[(PostgreSQL 业务表)]
-    PG --> OB[Outbox发布器 / Worker内]
+    PG --> OB[Outbox发布器]
     OB -->|confirm + mandatory| MQ[(RabbitMQ)]
     MQ -->|manual ACK| W[NestJS Worker]
     W --> G[LangGraph工作流]
@@ -61,7 +57,7 @@ flowchart LR
 
 PostgreSQL 是业务真源；Qdrant 是可重建索引；RabbitMQ 负责交付；Langfuse 负责观测。一个 PostgreSQL 实例可以用不同 schema/数据库与账号隔离业务和 Checkpointer；Langfuse 自托管的数据与账号另隔离，不让 Prisma 迁移接管上游表。
 
-本地开发复用PostgreSQL、RabbitMQ、Qdrant已有兼容镜像，但必须使用Resume Studio独立容器、网络和数据卷，不连接其他项目实例。基础Compose管理业务三个服务，可选观测配置增加六个Langfuse服务；两份配置同属resume-studio项目，镜像固定digest并设置pull_policy: never。数据库/账号、vhost/权限、collection另作逻辑隔离。API/Worker目前在主机运行。Langfuse使用observability profile、专属网络、账号与卷；业务三服务和观测六服务各自显式启停。目标系统的健康检查不只表示进程存在：未来API就绪需数据库可用，Worker就绪需队列/数据库/所需配置可用；当前/health仍仅是liveness，诊断模块单独验证服务。LLM故障不应使查询已有报告的API失效。
+本地 Compose 将 PostgreSQL、RabbitMQ、Qdrant 和可选的 Langfuse 服务归入 resume-studio 项目，业务与观测分别使用独立网络和卷。`/health` 检查进程存活，可选 `/ready` 检查数据库与业务队列；发布环境的角色装配和限制见[发布运维](release-operations.md)。
 
 ## 3. 后端模块和依赖方向
 
@@ -86,7 +82,7 @@ PostgreSQL 是业务真源；Qdrant 是可重建索引；RabbitMQ 负责交付�
 | PersistenceModule | Prisma、pg池与事务适配器 | repository/transaction ports |
 | ObservabilityModule | 结构化日志、OTel、Langfuse回调与脱敏 | trace上下文和指标 |
 
-API入口组合 Controller、应用服务和领域模块；Worker入口组合消息消费者、Workflow、Outbox、对账器。创建任务与报告落库由应用服务协调，不把事务放在Controller，不在领域层到处取ModuleRef。
+API 入口组合 Controller、应用服务和领域模块。消费者、发布器和对账器分别按角色装配。报告重算由 ReportService 编排，评分结果、报告版本和幂等记录由同一数据库事务提交。
 
 依赖方向：入口 → 应用编排 → 领域服务/接口 → 基础设施适配器。领域函数不依赖Controller或Worker；Schema在contracts中复用。第一版单package的两个入口即可，不为了共享类型引入Nx/Turborepo或私有npm包。
 
@@ -224,7 +220,7 @@ T3已实现边界：
 - 每次发送使用独立confirm连接/通道和随机correlationId，messageId始终保持Outbox eventId。连接、握手、通道RPC、确认共用5秒截止和socket AbortSignal；return、nack、断连、超时均不写published。publish返回false仍等confirm；旧连接销毁，迟到回调不影响下一次尝试。此做法适合当前低吞吐合成阶段，未宣称连接复用的性能表现。
 - 成功标记和失败更新都检查eventId、ownerId、leaseOwner、租约未到期及未终结状态。confirm后数据库写入失败直接暴露错误并保留租约，过期可再领取；真实子进程在该窗口被强杀的T3测试验证重复messageId，并由测试专用ConsumerReceipt事务吸收。T4另实现实际消费路径，见§5.4。
 - 默认最多8次发布尝试，自事件createdAt起1小时总期限；1秒起指数退避、上限30秒，抖动为上限的50%–100%。延迟写回availableAt，不在进程中睡眠重试。耗尽或非法事件保存failedAt/lastErrorCode且publishedAt为空，事件和任务仍保留；不自动重置预算，不把基础设施投递失败改成业务任务FAILED。人工恢复入口及告警暂未实现。
-- 每个批次最多10条、60秒总期限，到期中止后续发送；单次已开始的数据库操作还受原3秒等待/5秒事务及SQL限制。`outbox:publish`只运行一个批次，未接入后台调度；不创建额外服务。默认身份仅发布固定开发owner的事件。未来服务多owner调度需另定义授权范围。
+- 每个发布批次最多 10 条、总期限 60 秒，数据库操作受 3 秒等待和 5 秒事务及 SQL 限制。`outbox:publish` 执行一个批次；发布环境的监督脚本在正常退出后重新启动该角色。发布范围按服务身份配置的 owner 确定。
 - 持久化payload经Zod及事件类型/版本/聚合ID一致性检查，支持两类requested.v1及T5 dead.v1（来源为任务或Quarantine）。未知事件终止自动发送并保留错误；新增类型必须明确定义契约和路由，不能任意指定exchange。跨进程trace仍待接入。
 
 RabbitMQ内部死信确认/重试周期独立于客户端发布超时，本机4.4.0配置为180秒；DLX目标暂时无绑定时的留存/恢复测试等待该完整周期，未降低服务端周期或改变5秒发布限制。quorum单节点部署验证不代表多节点高可用。官方行为依据：[publisher confirms](https://www.rabbitmq.com/docs/confirms)、[quorum queues](https://www.rabbitmq.com/docs/quorum-queues)、[amqplib channel API](https://amqp-node.github.io/amqplib/channel_api.html)；本地实测结果见开发进度。
@@ -386,7 +382,7 @@ cancelRequested为独立标志，运行中的取消在安全边界处理；终�
 
 S3.1起`SUCCEEDED`要求所有必需步骤已完成并保存报告；S2.4阶段临时终态只要求画像/匹配产物与AnalysisSummary可靠提交、reportId=null。六维都有合法判断状态，召回完成，所有选入精判的要求都有合法结果。unknown是合法业务判断，不等于系统失败；成功召回零岗位允许空结果。`PARTIAL`表示解析成功且至少一个板块可用，但画像/匹配有执行失败、预算截断或显式降级；显示已评估/计划数量，不能把部分结果说成全候选Top10。解析失败或两个结果板块都不可用为`FAILED`；部分产物留存供诊断但不伪装最终成功报告。
 
-数据库保存“用户请求已被接收、执行权、可查询进度、报告、重试计划”。Checkpointer保存“图状态、下一节点、pending writes”。Checkpoint表不由Prisma迁移/修改；S1.3已经使用独立数据库resume_studio_checkpoint和langgraph schema，通过显式命令运行官方setup并分离初始化/运行账号；生产API/Worker尚未接入。首次setup作为受控初始化执行，不让每个请求竞争建表。业务池和saver池分别设置上限，计入PostgreSQL总连接预算。
+数据库保存执行权、业务进度、报告和重试计划。官方 Checkpointer 保存图状态、下一节点和 pending writes。`resume_studio_checkpoint` 的 `langgraph` schema 由独立 setup 账号初始化，分析消费者使用独立运行账号及池。业务池、就绪检查与 saver 池的核算见[连接预算](release-operations.md#postgresql-连接预算)。
 
 S1.3合成图使用已固定的LangGraph 1.7.5与 `durability: sync`；该版本pregel/loop实现包含每步等待Checkpoint写入。测试还从数据库实际确认首节点Checkpoint后再强杀进程，避免把IPC通知当成持久化完成。T7将相同官方持久化方式接入任务执行权：无Checkpoint时使用任务冻结输入，有Checkpoint时校验用户状态投影后 `invoke(null)`；合成结果必须与两个已提交NodeArtifact一致，再由消费者持当前fence提交终态。真实业务仍需对应的版本化产物和完成条件；合成用例不证明任意外部副作用恰好一次。
 
@@ -510,7 +506,7 @@ S3.2-T1/T2已增加本地账号与PostgreSQL会话，生产业务路由由全局
 
 目标业务链路：API生成request trace，W3C traceparent经Outbox/Rabbit传播；每次attempt关联taskId，图节点、检索、工具和模型各有span。LangChain调用挂Langfuse CallbackHandler；普通解析/算分用OTel手工span，不能只追模型而看不到普通代码耗时。当前HTTP requestId仅用于请求日志，尚未实现上述跨进程传播。
 
-当前S1.3只观测合成图：SDK回调及手工span共享trace/correlationId，队列白名单化，输入/输出替换为REDACTED，媒体上传关闭；按需ObservabilityModule未接入API/空Worker业务路径。观测最大容量128（可配置），最多16个span/批、128KiB、单请求在途，单批默认2秒并无重试，排队最多4秒；丢失计数可读取并在flush/关闭时输出。详见部署与测试文档。以下模型观测仍属目标设计。
+S1.3 的合成图用于验证 SDK 回调、手工 span 与脱敏。当前业务分析消费者及岗位抽取路径也装配可选观测服务；实际导出范围取决于配置。观测队列使用白名单，输入输出替换为 REDACTED，媒体上传关闭。真实模型验证以[开发进度](progress.md)为准。
 
 记录模型提供商、模型标识、prompt/schema版本、延迟、token、retry、工具名、节点状态、引用ID和候选数。费用在有可信价格/供应商usage时计算并标估计；没有usage不能填0冒充免费。UI只展示安全阶段，不输出模型隐藏推理链；可审计解释来自模型显式结果和证据。
 
@@ -542,7 +538,7 @@ Resume-Studio-Backend/
     decisions/0001-tech-stack.md
     research/dependency-metadata-2026-11-23.json
   CONTRIBUTING.md
-  src/                         # 已建立最小入口、配置、日志、HTTP与健康检查
+  src/                         # API、后台运行角色、业务模块和适配器
     main-api.ts
     main-worker.ts
     bootstrap-api.ts           # 仅API应用装配
@@ -552,8 +548,12 @@ Resume-Studio-Backend/
     app-worker.module.ts
     contracts/
     modules/                   # 业务模块，见§3
-    workflows/                 # 业务图、节点与子图
-    infrastructure/            # 已有数据库、消息、向量、HTTP与日志适配器
+      analysis/analysis-graph.ts # 业务图；节点装配位于 infrastructure/tasks/analysis-runtime.ts
+      reports/                 # 报告查询、重算用例与 HTTP 适配
+    infrastructure/            # 数据库、消息、向量、HTTP与日志适配器
+      auth/                    # 账号命令与会话持久化
+      lifecycle/               # 生命周期执行、持久化与清理命令
+      reports/                 # 报告快照、查询与事务内写入
       checkpoint/              # 已有provision/setup、独立池、配置与归属校验
       observability/           # 已有模块、脱敏、导出器、配置与归属校验
   prisma/                      # 诊断、任务/Outbox/收据/隔离区及简历/岗位/Rubric schema与迁移
@@ -568,4 +568,4 @@ Resume-Studio-Backend/
   data/                        # 本地运行资料和迁移快照，gitignore
 ```
 
-前端不在本仓库，见 Resume-Studio-Frontend；workflows尚未创建。当前已建立prisma、infra、scripts与临时data目录，生成的凭证/客户端/测试manifest不入Git。官方机制依据见[兼容性文档来源](dependency-compatibility.md#5-官方来源)及§5.2；各节明确列出的合成任务/发布器已有实现，其余业务数量、超时、表和协议仍属方案。
+前端位于 Resume-Studio-Frontend。生成的凭证、Prisma 客户端与测试 manifest 由 Git 排除。第三方机制来源见[依赖兼容性](dependency-compatibility.md#5-官方来源)。

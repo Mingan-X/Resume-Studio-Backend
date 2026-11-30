@@ -13,8 +13,8 @@ import {loadCheckpointConfig} from '../../src/infrastructure/checkpoint/config.j
 import {loadObservabilityConfig} from '../../src/infrastructure/observability/config.js';
 import {ObservabilityService} from '../../src/infrastructure/observability/observability.module.js';
 import {assertObservabilityOwnership} from '../../src/infrastructure/observability/ownership.js';
-import {LifecycleRepository} from '../../src/infrastructure/tasks/lifecycle.repository.js';
-import {LifecycleStorage} from '../../src/infrastructure/tasks/lifecycle.storage.js';
+import {LifecycleRepository} from '../../src/infrastructure/lifecycle/lifecycle.repository.js';
+import {LifecycleStorage} from '../../src/infrastructure/lifecycle/lifecycle.storage.js';
 import {LocalStorage} from '../../src/infrastructure/storage/local-storage.js';
 import {JobIndexVector} from '../../src/infrastructure/vector/job-index.vector.js';
 import {ownedQdrant} from '../../src/infrastructure/vector/ownership.js';

@@ -4,6 +4,23 @@ D10确定单机Docker Compose、前后端同源。应用配置见[release Compos
 
 `pnpm run test:deployment`显式运行真实Docker CLI只读归属代理和就绪HTTP故障专项；保持串行。Windows fixture只适用于当前Docker Desktop Linux Engine管道，Linux分支使用/var/run/docker.sock，其他远端/Rootless引擎未验证。
 
+## PostgreSQL 连接预算
+
+按实际运行的副本数乘以下表每进程的池上限，再对同一 PostgreSQL 实例求和。业务库与 Checkpoint 库虽使用不同账号和数据库，本项目默认由同一实例承载。记 `C = CHECKPOINT_POOL_MAX`（1–3）。
+
+| 进程角色 | 单副本连接上限 | 依据 |
+|---|---:|---|
+| API | 3 × 启用的 Tasks、Resumes、Jobs、Auth 模块数 + 启用就绪检查时的 1 | 四个模块分别注册 DatabaseService；就绪检查使用独立池 |
+| 分析消费者 | 3 + C | 执行锁使用业务池内的连接，分析图另开 Checkpoint 池 |
+| 索引消费者 | 3 | 执行锁和事务共用业务池 |
+| 发布器 | 3 | 查询服务身份后关闭临时池，再打开发布模块的池 |
+| 分析对账器、索引对账器 | 各 3 | 各角色共享本进程业务池，对账命令不运行分析图 |
+| 生命周期执行器 | 3 + C | 删除 Checkpoint 时另开运行池 |
+
+例如上述七个角色各一份，API 四个模块及就绪检查全开，C=3，配置上限为 **37**（13 + 6 + 3 + 3 + 3 + 3 + 6）。API 各业务模块有独立的等待队列；在具有并发负载和连接等待数据前，保留这项隔离。这个数值用于容量规划，活动连接可用 `pg_stat_activity` 按数据库与账号核对。
+
+在已核验归属的目标实例执行 `SHOW max_connections`、`SHOW superuser_reserved_connections`，PostgreSQL 16 及以上还需核对 `SHOW reserved_connections`。普通连接额度需覆盖上表总和、其他应用及运维预留；滚动替换时计入同时存活的新旧副本。迁移、Checkpoint setup（另加 2）、备份和测试按同时执行的进程另计。Langfuse 使用单独的 PostgreSQL 实例，单独核算。
+
 ## 镜像与密钥准备
 
 从[release.env.example](../infra/release/release.env.example)在仓库外建立release.env，填入已核验的Node24.22.3、兼容Docker CLI（包含Compose插件）、nginx与应用镜像digest；不可把placeholder/tag/latest直接当发布身份。先核对官方镜像、平台和digest，再显式pull/build，Compose的pull_policy=never避免启动时隐式更新。Dockerfile默认使用已验证的pnpm12.23.0构建工具，PNPM_VERSION可选择兼容12.x；依赖始终冻结安装。构建只用无秘密占位配置执行Prisma generate，不连接数据库，不把宿主.env/data/生成目录复制进镜像。

@@ -19,7 +19,7 @@ import { ModelExecutor, modelExecutionPolicySchema } from '../models/model-execu
 import { ObservabilityModule, ObservabilityService } from '../../infrastructure/observability/observability.module.js';
 import { loadObservabilityConfig } from '../../infrastructure/observability/config.js';
 import { ConfigValidationError } from '../config/app-config.js';
-import {LifecycleRepository} from '../../infrastructure/tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../../infrastructure/lifecycle/lifecycle.repository.js';
 
 async function localJson(path: string): Promise<unknown> {
   const info = await stat(path); if (!info.isFile() || info.size > 65536) throw new Error();

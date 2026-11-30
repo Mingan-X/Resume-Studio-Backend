@@ -9,7 +9,7 @@ import {configureHttp} from '../src/bootstrap-api.js';
 import {RequestLimits} from '../src/infrastructure/http/api-security.js';
 import {errorResponseSchema} from '../src/contracts/http.js';
 import {AuthModule} from '../src/modules/auth/auth.module.js';
-import {AuthRepository} from '../src/infrastructure/tasks/auth.repository.js';
+import {AuthRepository} from '../src/infrastructure/auth/auth.repository.js';
 import {createSessionToken,sessionCookie} from '../src/modules/auth/session-token.js';
 import {randomUUID} from 'node:crypto';
 

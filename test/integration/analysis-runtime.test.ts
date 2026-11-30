@@ -36,8 +36,8 @@ import { SyntheticEmbedding } from '../support/synthetic-embedding.js';
 import { seedRealAnalysis, cleanRealAnalysis } from '../support/real-analysis.js';
 import { qdrantTestTarget } from '../support/native-qdrant.js';
 import { cleanIndexCollections } from '../support/index-cleanup.js';
-import {LifecycleRepository} from '../../src/infrastructure/tasks/lifecycle.repository.js';
-import {LifecycleExecutor} from '../../src/infrastructure/tasks/lifecycle.executor.js';
+import {LifecycleRepository} from '../../src/infrastructure/lifecycle/lifecycle.repository.js';
+import {LifecycleExecutor} from '../../src/infrastructure/lifecycle/lifecycle.executor.js';
 import {hashPassword} from '../../src/modules/auth/password.js';
 
 await test('S2.4 real analysis graph commits success/partial/failure, freezes candidates and preserves unique 400 budget', { timeout: 240_000 }, async t => {

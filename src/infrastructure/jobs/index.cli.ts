@@ -13,7 +13,7 @@ import { jobIndexTargetSchema } from '../../contracts/job-publication.js';
 import { indexCollectionSchema } from '../../contracts/job-index.js';
 import { versionNameSchema } from '../../contracts/jobs.js';
 import { indexBackfillKey } from '../../modules/recall/job-chunks.js';
-import {LifecycleRepository} from '../tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../lifecycle/lifecycle.repository.js';
 
 async function readJson(path: string) {
   const file = await open(path, 'r');

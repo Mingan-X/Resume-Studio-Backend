@@ -1,6 +1,6 @@
 import { Inject, Injectable, UnauthorizedException,ConflictException } from '@nestjs/common';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
-import { AuthRepository } from '../../infrastructure/tasks/auth.repository.js';
+import { AuthRepository } from '../../infrastructure/auth/auth.repository.js';
 import { AuthController } from './auth.controller.js';
 import { HealthController } from '../health/health.controller.js';
 import { ReadinessController } from '../health/readiness.controller.js';
@@ -10,7 +10,7 @@ import { readSessionCookie, requireCsrf } from './session-token.js';
 import { authenticatedOwner } from '../identity/session-identity.js';
 import type { AuthenticatedRequest } from '../identity/session-identity.js';
 import {RequestLimits} from '../../infrastructure/http/api-security.js';
-import {LifecycleController} from './lifecycle.controller.js';
+import {LifecycleController} from '../lifecycle/lifecycle.controller.js';
 
 @Injectable()
 export class SessionGuard implements CanActivate {

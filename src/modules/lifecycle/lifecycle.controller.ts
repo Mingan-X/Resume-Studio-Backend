@@ -1,6 +1,6 @@
 import {Body,Controller,Get,Headers,HttpCode,Inject,Param,Post,Query} from '@nestjs/common';
 import type {z} from 'zod';
-import {LifecycleRepository} from '../../infrastructure/tasks/lifecycle.repository.js';
+import {LifecycleRepository} from '../../infrastructure/lifecycle/lifecycle.repository.js';
 import {IDENTITY} from '../identity/identity.module.js';
 import type {IdentityPort} from '../identity/identity.module.js';
 import {deletionPathSchema} from '../../contracts/lifecycle.js';
