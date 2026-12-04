@@ -1,5 +1,7 @@
 # HTTP API
 
+2026-12-04 岗位抽取建议的 promptVersion 支持 jd-extract-v1 和 jd-extract-v2。v2 由模型选择证据编号，后端映射为预计算原文引用并严格校验，结果仍需用户逐条确认。客户端先接受两种版本后部署 v2 服务，响应其他字段沿用既有契约。
+
 ## 数据删除与保留（S3.2-T4/T5）
 
 AUTH_ENABLED=true时提供POST `/api/v1/data-deletions`（JSON空对象、UUID Idempotency-Key、会话/CSRF/Origin，202）与GET `/api/v1/data-deletions/:requestId`（本人状态，越权404）。请求删除全部业务数据并保留账号，只有DONE表示已清理；活动任务/历史清单/外部存储仍待核实时返回明确状态。删除期间业务写入409 DATA_DELETION_PENDING。30天简历清理通过显式调度命令执行，岗位语料保留。完整响应、重入及安全边界见[数据生命周期](data-lifecycle.md)。
