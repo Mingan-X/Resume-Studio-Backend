@@ -81,7 +81,9 @@ await test('S2.2 HTTP drafts, confirmation, immutable publication, owner isolati
   await t.test('test-only model suggestions validate evidence and leave the real database draft unchanged', async () => {
     const latest = await module.get(JobRepository).latestVersion(ownerId, initial.jobId); assert.ok(latest);
     const before = JSON.stringify(latest);
-    const executor = new ModelExecutor({ modelConfigVersion: 'http-test-model', invoke: async () => ({ output: { requirements: latest.requirements }, usage: null }) },
+    const executor = new ModelExecutor({ modelConfigVersion: 'http-test-model', invoke: async () => ({ output: {
+      requirements: latest.requirements.map(({sourceRef: _ref,...fields})=>{void _ref;return {...fields,sourceRefId:'source-0-0'};}),
+    }, usage: null }) },
       { singleTimeoutMs: 500, totalTimeoutMs: 2000, maxAttempts: 2, maxRetries: 0, maxTokens: 200000, maxCostMicros: 2000, currency: 'CNY', inputTokenReservation: 90000, maxOutputTokens: 100, costReservationMicros: 1000, retryBaseMs: 5, retryCapMs: 10, maxConcurrent: 1 });
     const service = new JobExtractionService({ getOwnerId: async () => ownerId }, module.get(JobRepository), executor);
     const wired = module.get(JobExtractionService), original = wired.suggest.bind(wired);

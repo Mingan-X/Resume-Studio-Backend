@@ -6,6 +6,6 @@ import { modelUsageSchema } from './model.js';
 export const jdSuggestionSchema = z.object({ requirements: requirementsSchema }).strict();
 export const jdExtractionResultSchema = z.object({
   schemaVersion: z.literal(1), jobVersionId: z.uuid(), inputHash: sha256Schema,
-  promptVersion: z.literal('jd-extract-v1'), modelConfigVersion: versionNameSchema,
+  promptVersion: z.enum(['jd-extract-v1', 'jd-extract-v2']), modelConfigVersion: versionNameSchema,
   suggestions: jdSuggestionSchema, attempts: z.int().positive(), usage: modelUsageSchema.nullable(),
 }).strict();

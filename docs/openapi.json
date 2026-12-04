@@ -15528,7 +15528,8 @@
                     "promptVersion": {
                       "type": "string",
                       "enum": [
-                        "jd-extract-v1"
+                        "jd-extract-v1",
+                        "jd-extract-v2"
                       ]
                     },
                     "modelConfigVersion": {
