@@ -39,6 +39,7 @@ import { cleanIndexCollections } from '../support/index-cleanup.js';
 import {LifecycleRepository} from '../../src/infrastructure/lifecycle/lifecycle.repository.js';
 import {LifecycleExecutor} from '../../src/infrastructure/lifecycle/lifecycle.executor.js';
 import {hashPassword} from '../../src/modules/auth/password.js';
+import { resumeSelectionSchema, profileSelectionSchema, matchSelectionSchema } from '../../src/modules/analysis/evidence-selection.js';
 
 await test('S2.4 real analysis graph commits success/partial/failure, freezes candidates and preserves unique 400 budget', { timeout: 240_000 }, async t => {
   await ownedPostgres(); const config = loadInfrastructureConfig(process.env), target = await qdrantTestTarget(config); await target.verify();
@@ -67,7 +68,7 @@ await test('S2.4 real analysis graph commits success/partial/failure, freezes ca
   for (const large of [false, true]) await t.test(large ? '420 requirements allocate 400 once and retain 20 explicit budget rows' : 'unknown is valid success; failures/degradation/cancellation never become fabricated success', async () => {
     const ownerId = randomUUID(); owners.push(ownerId); save();
     const configuration = settings();
-    configuration.promptVersion = large ? 'analysis-v1' : 'analysis-v2';
+    configuration.promptVersion = large ? 'analysis-v1' : 'analysis-v3';
     const seeded = await seedRealAnalysis(database, ownerId, { settings: configuration, jobCount: large ? 2 : 1, requirementCount: large ? 210 : 3, allowSynthetic: true });
     threads.add(seeded.taskId); const spec = indexCollectionSchema.parse({ ...seeded.settings.indexTarget, ownerId }); specs.push(spec); save();
     await vector.ensure(spec, { signal: AbortSignal.timeout(15000), deadline: Date.now() + 15000 }); confirmed.add(indexCollectionName(spec)); save();
@@ -82,20 +83,24 @@ await test('S2.4 real analysis graph commits success/partial/failure, freezes ca
     const parsed = parsedResumeSchema.parse({ schemaVersion: 1, resumeVersionId: seeded.document.sourceVersionId, education: [], work: [], projects: [], skills: [{ name: 'TypeScript', context: null, sourceRefs: [ref] }] });
     const model = new ModelExecutor({ modelConfigVersion: seeded.snapshot.modelConfigVersion, invoke: async request => {
       calls++;
+      if (request.schema === resumeSelectionSchema) {
+        extractCalls++; return {output:{...parsed,skills:[{name:'TypeScript',context:null,sourceRefIds:['source-0-0']}]},usage:null};
+      }
       if (request.schema === parsedResumeSchema) { extractCalls++; return { output: parsed, usage: null }; }
-      if (request.schema === profileModelOutputSchema) {
+      if (request.schema === profileModelOutputSchema || request.schema === profileSelectionSchema) {
         const data = z.object({ rubric: rubricVersionSchema }).parse(JSON.parse(String(request.messages[1]!.content)) as unknown);
         const first = data.rubric.dimensions[0]!, level = first.levels.find(item => item.level === 2)!;
         return { output: mode !== 'ok' ? { totalScore: 100 } : { judgments: dimensionIds.map(dimension => dimension === first.dimension ? {
-          dimension, status: 'assessed', level: 2, featureIds: [level.features[0]!.featureId], evidenceRefs: [ref],
+          dimension, status: 'assessed', level: 2, featureIds: [level.features[0]!.featureId],
+          ...(request.schema === profileSelectionSchema?{evidenceRefIds:['source-0-0']}:{evidenceRefs:[ref]}),
           rubricRefs: [{ rubricVersion: data.rubric.version, dimension, level: 2, featureId: level.features[0]!.featureId }], reason: '合成等级判断',
-        } : { dimension, status: 'unknown', level: null, featureIds: [], evidenceRefs: [], rubricRefs: [], reason: '合成样本证据不足' }) }, usage: null };
+        } : { dimension, status: 'unknown', level: null, featureIds: [], ...(request.schema === profileSelectionSchema?{evidenceRefIds:[]}:{evidenceRefs:[]}), rubricRefs: [], reason: '合成样本证据不足' }) }, usage: null };
       }
-      assert.equal(request.schema, matchModelOutputSchema); activeMatches++; peakMatches = Math.max(peakMatches, activeMatches);
+      assert.ok(request.schema === matchModelOutputSchema || request.schema === matchSelectionSchema); activeMatches++; peakMatches = Math.max(peakMatches, activeMatches);
       try {
         const data = z.object({ requirements: z.array(z.object({ requirementId: z.string() })) }).parse(JSON.parse(String(request.messages[1]!.content)) as unknown);
         return { output: mode === 'all-failed' ? { judgments: [] } : { judgments: data.requirements.map(item => ({ requirementId: item.requirementId,
-          verdict: 'met', evidenceRefs: [ref], reason: '测试合成判断，不代表模型质量' })) }, usage: null };
+          verdict: 'met', ...(request.schema === matchSelectionSchema?{evidenceRefIds:['source-0-0']}:{evidenceRefs:[ref]}), reason: '测试合成判断，不代表模型质量' })) }, usage: null };
       } finally { activeMatches--; }
     } }, { singleTimeoutMs: 2000, totalTimeoutMs: 10000, maxAttempts: 2, maxRetries: 0, maxTokens: 300000, maxCostMicros: 1000,
       currency: 'CNY', inputTokenReservation: 100000, maxOutputTokens: 4000, costReservationMicros: 10, retryBaseMs: 1, retryCapMs: 2, maxConcurrent: 4 });

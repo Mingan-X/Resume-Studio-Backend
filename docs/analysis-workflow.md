@@ -26,6 +26,8 @@ analysis-v2 在 EXTRACT、PROFILE、MATCH 的 blocks 中提供代码预计算的
 
 ## PROFILE
 
+analysis-v3 将模型输出中的引用改为 sourceRefIds/evidenceRefIds。编号仅在当次输入中有效，代码根据同一授权文档的预计算区间还原 EvidenceRef，之后继续执行既有结构、所有权、逐字、画像状态和匹配要求校验。对外报告仍保存完整引用。v1/v2快照使用原路径，选择v3需要新的configurationVersion。
+
 画像子图先调用模型判断，再校验并按完整Rubric等级映射分数。六维必须完整且唯一；assessed必须有等级、合法featureIds、同维度/等级的rubricRefs和逐字证据，unknown的level和计算分数均为null。模型不能直接给score；分值由已冻结Rubric映射。ProfileAssessment绑定任务、extraction、rubric版本/hash和输入hash，不用于替代岗位逐项verdict。
 
 ## 召回、MATCH 与预算

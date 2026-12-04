@@ -12,7 +12,7 @@ Resume-Studio/
 
 ## 当前状态
 
-**已完成 S1.1–S1.4；S2.1–S3.3的可执行开发部分完成，待统一验收。报告、查询/重算revision、SSE、账号会话、所有权与保留/删除执行器已接线；S3.3增加评测准备、故障与恢复实验、依赖审计及发布配置。真实模型/embedding、人工质量和目标部署仍延后，逐次验证以progress为准，不将本地装配视为公网部署验收。**
+**已完成 S1.1–S1.4；S2.1–S3.3的可执行开发部分完成，待统一验收。报告、查询/重算revision、SSE、账号会话、所有权与保留/删除执行器已接线；S3.3增加评测准备、故障与恢复实验、依赖审计及发布配置。PackyAPI/百炼已通过合成样本真实链路，人工质量和目标部署仍延后，逐次验证以progress为准，不将本地装配视为公网部署验收。**
 
 S1.3 附已知环境限制L1：本机项目与Docker数据位于机械硬盘，构建后首次运行 `pnpm test` 时API启动用例可能超过8秒而失败。S1.4 附已知环境限制L2：默认Docker Qdrant创建集合曾超过5秒；2026-11-27维护者授权适当放宽Qdrant请求，先改为10秒，S2.4实测11.93秒后调整为15秒，操作/任务原总期限不变。新上限下通过不代表旧5秒性能目标已达成，两项限制仍在目标环境复核。逐次失败、修复与检查结果见[开发进度](docs/progress.md)。基础/集成测试入口均串行，不放宽原行为断言。
 
@@ -22,16 +22,16 @@ S1.3 附已知环境限制L1：本机项目与Docker数据位于机械硬盘，�
 
 - [账号与会话](docs/auth.md)：本地账号CLI、Secure/HttpOnly Cookie、CSRF/Origin、生产会话身份及请求限制；[数据生命周期](docs/data-lifecycle.md)：账号简历30天保留、全部业务数据删除并保留账号、停止证据与持久步骤重入。清理须显式启动受监督命令，旧历史不完整/外部状态不明保留待核实。
 
-- [S3.1报告与进度](docs/reports.md)：新任务SAVE意图与报告/终态/收据事务接线；报告查询/分页/重算revision和owner隔离，分析历史/可选版本与语料范围，按seq补读的SSE。响应直接提供结构化简历、证据位置、画像、全部评分/贡献和PARTIAL计数；S3.2已接入会话身份，真实模型报告联调仍延后。
+- [S3.1报告与进度](docs/reports.md)：新任务SAVE意图与报告/终态/收据事务接线；报告查询/分页/重算revision和owner隔离，分析历史/可选版本与语料范围，按seq补读的SSE。响应直接提供结构化简历、证据位置、画像、全部评分/贡献和PARTIAL计数；S3.2已接入会话身份，真实模型报告已完成本机合成PDF页面联调。
 
 - [S2.5确定性评分](docs/scoring.md)：不可变评分政策与任务hash绑定，BigInt有理数计算贡献/覆盖率/上界；硬要求partial/unknown及未完成候选待核实，最多10个eligible；所有候选分数持久化，调权在原候选/判断集上重算且模型调用数0。原S2.4任务保持原图路径，新任务执行12节点图；报告与重算HTTP已由S3.1接入。
 
-- [S2.4分析链路](docs/analysis-workflow.md)：POST /api/v1/analyses冻结授权输入与Outbox；官方Checkpoint恢复业务图、共享抽取缓存、六维合法状态/Rubric映射、冻结候选、逐项证据校验、400唯一要求预算、显式部分失败及真实阶段事件。显式tasks:consume:analysis/analysis:reconcile，正式模型配置不作假模型兜底；当前工程链路只通过确定性假模型和真实基础设施验证，新任务成功/部分成功已有报告，历史任务仍可reportId=null。
+- [S2.4分析链路](docs/analysis-workflow.md)：POST /api/v1/analyses冻结授权输入与Outbox；官方Checkpoint恢复业务图、共享抽取缓存、六维合法状态/Rubric映射、冻结候选、逐项证据校验、400唯一要求预算、显式部分失败及真实阶段事件。显式tasks:consume:analysis/analysis:reconcile，正式模型配置不作假模型兜底；当前工程链路已通过真实PackyAPI/百炼合成样本与确定性故障回归，新任务成功/部分成功已有报告，历史任务仍可reportId=null。
 
-- S2.3内部岗位召回链路：[合成语料/技能字典/关键词与RRF](docs/job-recall.md)、[版本化索引及故障恢复](docs/job-index.md)、[冻结候选](docs/candidate-sets.md)。工程测试使用真实PostgreSQL/RabbitMQ/Qdrant及显式合成embedding，不代表真实模型质量；[百炼适配器](docs/embedding.md)只通过本地HTTP桩，真实Key/正式embedding索引与[人工Recall@K](docs/recall-evaluation.md)仍延后。召回经S2.4业务图接入，暂无独立召回HTTP。
+- S2.3内部岗位召回链路：[合成语料/技能字典/关键词与RRF](docs/job-recall.md)、[版本化索引及故障恢复](docs/job-index.md)、[冻结候选](docs/candidate-sets.md)。工程测试使用真实PostgreSQL/RabbitMQ/Qdrant及显式合成embedding，不代表真实模型质量；[百炼适配器](docs/embedding.md)已通过真实接口和本机合成岗位索引，完整语料索引与[人工Recall@K](docs/recall-evaluation.md)仍延后。召回经S2.4业务图接入，暂无独立召回HTTP。
 
 - JOB_API_ENABLED显式本地岗位API：草稿与要求编辑、完整权重/硬门槛确认、不可变发布及事务Outbox/真实JobIndexTask，列表和版本详情；缺少匹配embedding配置时真实任务保持待执行，合成消费者不能标READY。
-- 正式rubric-v1（AI_DRAFT/PENDING_REVIEW）导入与六维完整等级加载；JD抽取建议经有界模型端口/证据校验且不写回草稿。OpenAI兼容ChatOpenAI适配器仅本地HTTP桩已验证，真实中转调用延后，缺配置明确不可用。
+- 正式rubric-v1（AI_DRAFT/PENDING_REVIEW）导入与六维完整等级加载；JD抽取建议经有界模型端口/证据校验且不写回草稿。OpenAI兼容ChatOpenAI适配器已通过PackyAPI真实结构化输出与JD建议验证，缺配置明确不可用。
 - NestJS API 与独立 Worker 入口；Worker 当前为空进程，不消费业务任务。
 - 显式启用RESUME_API_ENABLED后，PDF/DOCX同步上传并隔离解析，按owner/key/文件SHA-256幂等；本地文件、不可变版本/文本块/解析产物分开保存，引用逐字校验。PDF仅可靠页码，DOCX段落/表格定位；扫描/加密/空文本与资源超限明确失败，不做OCR。
 - 简历列表/版本详情及同源OpenAPI；Storage暂存精确补偿与崩溃对账命令。ParsedResume语义抽取在S2.4分析任务执行，上传响应仍只返回文本证据。
