@@ -1853,3 +1853,28 @@ pnpm元数据调整后的安装验证：
 - T4/T5：将报告重算编排移入 ReportService，事务内共享评分、报告和幂等记录写入。认证、生命周期和报告实现按职责归位，命令、发布监督脚本、引用和测试同步更新。HTTP 契约及数据库 schema 沿用原版本。
 - 依次运行 typecheck、lint、test（145/145）、openapi:check、test:integration（153/153），全部通过。新增故障注入覆盖评分与排名落库后、写报告重算幂等记录时失败的整体回滚及原 key 重试；同请求并发重放与跨 owner 拒绝均通过。初次类型检查发现测试扩展客户端不兼容事务接口，改用仓库既有代理注入方式后回归通过。
 - 核对命令的源码入口及 README、架构、路线图和运维说明的 166 个相对文件链接；git diff --check 通过。
+
+## 2026-11-30 首轮真实模型接口验收
+
+- S2.2-T8：通过后端 ModelExecutor 和 OpenAiModel 发送一条合成简历抽取请求，要求按严格 JSON Schema 返回数据库名称。首次与一次自动重试均返回 HTTP 429，执行器报告 RATE_LIMITED，耗时 2.15 秒。没有可校验的模型输出或 usage。仅凭状态码不能区分额度、速率或渠道容量限制。
+- S2.3-T7：通过 EmbeddingExecutor 和 BailianEmbedding 批量发送两条合成文本，一次请求返回 HTTP 200。两条向量均为配置的 1024 维，数值有限且各自包含非零分量。执行耗时 262 毫秒，服务商报告输入 19 tokens，费用未知。仅验证真实接口调用，未执行正式索引重建或 Recall@K 评测。
+- S2.4-T9：端到端报告仍待验收。此次只使用合成文本，未保存原始响应、向量或凭证。无产品代码改动，本轮未重复运行基础和集成回归。
+- 同日 18:31:24（北京时间）单次复测：配置的 UltraRouter 聊天补全入口返回 HTTP 429，错误码为 `insufficient_quota`，提示账户余额不足。未获得模型输出。当前程序把 HTTP 429 统一映射为 RATE_LIMITED。服务商后台是否展示这类失败请求尚未核实。
+- 同日 18:39:19（北京时间）更换配置后单次复测：本地加载通过，新服务入口返回 HTTP 403，耗时 1.58 秒。未取得具体拒绝原因或模型输出，结构化抽取仍待验证。
+- 同日 18:49:20 和 18:50:07（北京时间）两次合成抽取请求均返回 HTTP 200。首次适配器报告 UNAVAILABLE；第二次响应为 application/json，包含一条 finish_reason=stop 的聊天结果，但消息正文未包含预期的 PostgreSQL，适配器报告 OUTPUT_INVALID。本轮确认接口可达，结构化抽取未通过。
+- 同一渠道的 grok-4.7 对照：同一合成问题，普通聊天输出含 PostgreSQL（69 个输出 token）。发出的严格请求已核实包含 response_format.type=json_schema、strict=true 和必填字段 db_for_check。100 token 上限时因 length 截断；单次诊断调至 512 后正常 stop，输出 168 token，含 PostgreSQL，仍未通过适配器的 JSON/Schema 校验（OUTPUT_INVALID）。三次均为 HTTP 200，未修改持久配置或产品代码。当前模型与渠道组合未通过严格结构化输出验收。
+
+## 2026-12-04 S2.2-T8 更换 PackyAPI 的准备
+
+- 维护者指定供应商 PackyAPI、模型 qwen3.7-flash。[官方模型目录](https://www.packyapi.ai/api/pricing)列出该模型，分组为 bailian，协议包含 OpenAI。[官方接入说明](https://docs.packyapi.ai/docs/register/#api-端点说明)提供全球 OpenAI 兼容地址 https://cf.api.fan/v1。
+- 已建立被 Git 忽略的独立模型配置，并将本机分析和岗位抽取路径指向它。模型配置版本为 packy-qwen3.7-flash-20261204-v1，冒烟输出上限设为 512，apiKey 留空等待维护者填写 PackyAPI 令牌。
+- 使用当前后端 Schema 校验，除空 apiKey 外的连接参数和执行参数通过；真实加载需有效密钥。本轮未调用计费模型接口，严格 JSON Schema 支持、真实产物及端到端验收仍待实测。无产品代码改动，未重复运行基础和集成测试。
+
+## 2026-12-04 S2.2-T8 / S2.4-T9 PackyAPI 真实验收
+
+- 维护者填写密钥后，实际 ModelExecutor/OpenAiModel 调用 qwen3.7-flash。数据库名称抽取与多字段合成简历抽取均首次成功，HTTP 200，已核实请求携带 json_schema 和 strict=true。耗时分别 1903ms、1827ms，输入/输出 tokens 分别为 56/12、128/93。多字段结果通过四个技术名称、缺失年限 null、管理经历 unknown 和逐字原文证据的校验。实际费用仍为 null。
+- 完整业务 Schema 的输入尺寸超过原冒烟预留，ParsedResume Schema 为 6264 UTF-8 字节，Rubric 内容为 9972 字节。本机模型配置升级为 packy-qwen3.7-flash-20261204-v2，输入预留 20000、单次输出上限 4096，执行总 token 上限 100000。该调整用于此次工程验收，仍待真实样本容量评估。
+- 对本项目 PostgreSQL、RabbitMQ 和 Qdrant 核验 Compose 标签、端口和卷归属后，以独立临时 owner、消息拓扑和集合执行真实模型链路。合成岗位经事务 Outbox 发布，百炼返回 1024 维向量（10 输入 tokens），索引任务 SUCCEEDED，消费者 received=1、acknowledged=1。分析任务在 EXTRACT 阶段因 OUTPUT_INVALID 失败，未生成报告。该样本由已有 fixture 构造解析文档，本轮没有验证真实文件上传及 PDF 解析。
+- 独立抽取复测定位到 sourceRefs 的引用区间。两次输出与一次修复持续出现 end-start 与 quote.length 不一致，简历版本和块 ID 正确。一个样本返回 start=0、end=17、quote.length=14；修复后 start=4、end=17、quote.length=15。现有严格校验正确拒绝结果。
+- 最小诊断实验在输入中加入代码预计算的整块 sourceRef，并提示将单独技术能力归入 skills，首次通过生产 ParsedResume Schema 及原文证据校验（368 输入、219 输出 tokens）。这是诊断请求的变化，生产提示词和完整链路尚未修复或通过。
+- 本轮临时数据库 owner、Checkpoint thread、Qdrant 集合和 RabbitMQ 拓扑已按清单精确清理。安全汇总保存在忽略目录 data/packy-acceptance-2cd83d79-c668-4504-b5b4-b9bc469511cd/summary.json。未保存密钥或模型原始响应。本轮未改产品代码，未重复执行基础和完整集成回归，git diff --check 通过。
