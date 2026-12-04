@@ -1878,3 +1878,13 @@ pnpm元数据调整后的安装验证：
 - 独立抽取复测定位到 sourceRefs 的引用区间。两次输出与一次修复持续出现 end-start 与 quote.length 不一致，简历版本和块 ID 正确。一个样本返回 start=0、end=17、quote.length=14；修复后 start=4、end=17、quote.length=15。现有严格校验正确拒绝结果。
 - 最小诊断实验在输入中加入代码预计算的整块 sourceRef，并提示将单独技术能力归入 skills，首次通过生产 ParsedResume Schema 及原文证据校验（368 输入、219 输出 tokens）。这是诊断请求的变化，生产提示词和完整链路尚未修复或通过。
 - 本轮临时数据库 owner、Checkpoint thread、Qdrant 集合和 RabbitMQ 拓扑已按清单精确清理。安全汇总保存在忽略目录 data/packy-acceptance-2cd83d79-c668-4504-b5b4-b9bc469511cd/summary.json。未保存密钥或模型原始响应。本轮未改产品代码，未重复执行基础和完整集成回归，git diff --check 通过。
+
+## 2026-12-04 S2.4-T4/T5/T7/T9 analysis-v2 与真实报告验证（待验收）
+
+- 将诊断结果落实到版本化业务提示词。EXTRACT、PROFILE 和 MATCH 通过共用函数取得预计算 sourceRefs，引用使用 UTF-16 半开区间，只覆盖脱敏后连续且未遮盖的原文。模型输出继续通过所有者、版本、ID、区间、逐字与业务状态校验；analysis-v1 的输入与提示词保持兼容，缓存按 promptVersion 隔离。
+- 首轮 v2 抽取成功，但画像返回 unknown 时仍添加 rubricRefs，严格校验拒绝后报告为 PARTIAL。诊断确认属于状态和规则引用不一致，补充 unknown 的 level=null、featureIds/rubricRefs=[] 约束，并保留对应拒绝回归。第一次 v2 运行的安全汇总在 data/packy-acceptance-3e9063ae-bcf1-40b6-ab1f-5f79da378b79/summary.json，临时资源已清理。
+- 修复后使用 qwen3.7-flash、百炼 text-embedding-v4、真实 PostgreSQL/Checkpoint/RabbitMQ/Qdrant，对独立合成简历和一条岗位要求运行。岗位索引和分析消费者均 received=1、acknowledged=1；分析任务 SUCCEEDED，十二节点完成，报告 HTTP 查询返回 200。重复投递没有新增模型调用或报告。
+- 抽取、画像、匹配各调用一次，耗时分别 3673ms、6635ms、2687ms；输入 tokens 分别 430、2850、551，输出分别 236、665、90。两次 embedding 输入共 15 tokens。包含资源与任务准备的验收约 36.7 秒；实际费用未知，预留账本不当作账单。极简样本的六维和岗位判断均为 unknown，报告没有处理失败警告，不据此推断模型准确率。
+- 成功运行安全汇总在 data/packy-acceptance-960947b4-ce0b-42c3-a7de-c93d316441d7/summary.json，报告 hash 为 62c63a0e7c976dc574e52a433130040d6e477c9a43b5c3945b773b67f1d35dc2。本轮 owner、Checkpoint、Qdrant 集合及专用 RabbitMQ 拓扑已精确清理。真实模型验收从已有解析文档开始，文件上传及解析由既有自动回归覆盖；人工质量、Rubric 审核和目标部署仍待验收。
+- 验证通过 typecheck、Lint、147 项基础测试、OpenAPI 检查；补充画像提示约束后重新构建并执行相关 8 项专项、typecheck 和 Lint，最终完整集成 153/153。集成同时覆盖 analysis-v2 常规流程和 analysis-v1 的 420/400 要求预算。文档相对文件链接与 git diff --check 通过。
+- 本轮出现本机可用内存约 700MB、Lint 加载缓慢，暂停此次启动的观测容器后检查通过，再启动观测服务完成集成。没有改变断言或超时。Qdrant 创建集合实测 12.45 秒，既有性能限制继续保留。

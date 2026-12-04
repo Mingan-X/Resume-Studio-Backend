@@ -66,7 +66,9 @@ await test('S2.4 real analysis graph commits success/partial/failure, freezes ca
   };
   for (const large of [false, true]) await t.test(large ? '420 requirements allocate 400 once and retain 20 explicit budget rows' : 'unknown is valid success; failures/degradation/cancellation never become fabricated success', async () => {
     const ownerId = randomUUID(); owners.push(ownerId); save();
-    const seeded = await seedRealAnalysis(database, ownerId, { settings: settings(), jobCount: large ? 2 : 1, requirementCount: large ? 210 : 3, allowSynthetic: true });
+    const configuration = settings();
+    configuration.promptVersion = large ? 'analysis-v1' : 'analysis-v2';
+    const seeded = await seedRealAnalysis(database, ownerId, { settings: configuration, jobCount: large ? 2 : 1, requirementCount: large ? 210 : 3, allowSynthetic: true });
     threads.add(seeded.taskId); const spec = indexCollectionSchema.parse({ ...seeded.settings.indexTarget, ownerId }); specs.push(spec); save();
     await vector.ensure(spec, { signal: AbortSignal.timeout(15000), deadline: Date.now() + 15000 }); confirmed.add(indexCollectionName(spec)); save();
     const identity = { getOwnerId: async () => ownerId }, index = createJobIndexDelivery(database, identity, embedding, vector, { allowSynthetic: true });
