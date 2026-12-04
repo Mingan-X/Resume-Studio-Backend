@@ -13,9 +13,9 @@ import {loadInfrastructureConfig} from '../../src/infrastructure/config.js';
 import {ownedPostgres} from '../../src/infrastructure/checkpoint/ownership.js';
 import {authSessionResponseSchema,authMeResponseSchema} from '../../src/contracts/auth.js';
 import {readSessionCookie,tokenHash} from '../../src/modules/auth/session-token.js';
-await test('S3.2 local account HTTP rotates sessions, enforces origin/CSRF, expiry, logout and safe errors', {timeout:90000},async t=>{
- await ownedPostgres();const config=loadInfrastructureConfig(process.env),origin='https://resume.example';
- const module=await Test.createTestingModule({imports:[ApiModule.register(loadConfig('api',{APP_ENV:'test',HTTP_PORT:'3000'}),[AuthModule.register({databaseUrl:config.databaseUrl,origin})])]}).compile();
+for (const localHttp of [false,true]) await test('S3.2 '+(localHttp?'local HTTP':'HTTPS')+' account rotates sessions, enforces origin/CSRF, expiry, logout and safe errors', {timeout:90000},async t=>{
+ await ownedPostgres();const config=loadInfrastructureConfig(process.env),origin=localHttp?'http://127.0.0.1:4173':'https://resume.example';
+ const module=await Test.createTestingModule({imports:[ApiModule.register(loadConfig('api',{APP_ENV:'test',HTTP_PORT:'3000'}),[AuthModule.register({databaseUrl:config.databaseUrl,origin,localHttp})])]}).compile();
  const app=module.createNestApplication({logger:false});configureHttp(app);const db=module.get(DatabaseService).client,repository=module.get(AuthRepository),tokens=new Set<string>();
  const username=`test-${randomUUID()}`,password='synthetic-password-long-123';const created:{ownerId?:string;accountId?:string}={};
  t.after(async()=>{try{await ownedPostgres();await db.authSession.deleteMany({where:{tokenHash:{in:[...tokens]}}});if(created.accountId)await db.account.deleteMany({where:{id:created.accountId}});if(created.ownerId)await db.owner.deleteMany({where:{id:created.ownerId}});}finally{await app.close();}});
@@ -24,12 +24,12 @@ await test('S3.2 local account HTTP rotates sessions, enforces origin/CSRF, expi
  await app.listen(0,'127.0.0.1');const base=await app.getUrl();
  const me=await fetch(`${base}/api/v1/auth/me`);assert.equal(me.status,401);assert.match(JSON.stringify(await me.json()),/UNAUTHENTICATED/);
  const anonymous=await fetch(`${base}/api/v1/auth/session`);assert.equal(anonymous.status,200);const session=authSessionResponseSchema.parse(await anonymous.json());assert.equal(session.user,null);
- const cookie=anonymous.headers.get('set-cookie')!;assert.match(cookie,/__Host-resume_session=.*HttpOnly; Secure; SameSite=Strict/);const token=readSessionCookie(cookie)!;tokens.add(tokenHash(token));
+ const cookie=anonymous.headers.get('set-cookie')!;assert.match(cookie,localHttp?/resume_dev_session=.*HttpOnly; SameSite=Strict/:/__Host-resume_session=.*HttpOnly; Secure; SameSite=Strict/);const token=readSessionCookie(cookie,localHttp)!;tokens.add(tokenHash(token));
  const login=(csrf=session.csrfToken,requestOrigin=origin,attemptPassword=password)=>fetch(`${base}/api/v1/auth/login`,{method:'POST',headers:{'content-type':'application/json',cookie,'x-csrf-token':csrf,origin:requestOrigin},body:JSON.stringify({username,password:attemptPassword})});
  const forbidden=await login('bad');assert.equal(forbidden.status,403);await forbidden.body?.cancel();const originFailure=await login(session.csrfToken,'https://evil.example');assert.equal(originFailure.status,403);await originFailure.body?.cancel();
  const wrong=await login(session.csrfToken,origin,password+'wrong');assert.equal(wrong.status,401);const safe=JSON.stringify(await wrong.json());assert.ok(!safe.includes(password)&&!safe.includes(username));
  const logged=await login();assert.equal(logged.status,200);const active=authMeResponseSchema.parse(await logged.json());assert.equal(active.user.username,username);
- const activeCookie=logged.headers.get('set-cookie')!,activeToken=readSessionCookie(activeCookie)!;tokens.add(tokenHash(activeToken));assert.notEqual(activeToken,token);
+ const activeCookie=logged.headers.get('set-cookie')!,activeToken=readSessionCookie(activeCookie,localHttp)!;tokens.add(tokenHash(activeToken));assert.notEqual(activeToken,token);
  assert.equal(await repository.session(token),null);assert.equal((await repository.session(activeToken))?.account?.ownerId,ownerId);
  assert.equal((await fetch(`${base}/api/v1/auth/me`,{headers:{cookie:activeCookie}})).status,200);
  const stored=await db.authSession.findUniqueOrThrow({where:{tokenHash:tokenHash(activeToken)}});assert.ok(!JSON.stringify(stored).includes(activeToken));

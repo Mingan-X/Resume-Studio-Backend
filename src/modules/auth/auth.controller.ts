@@ -11,12 +11,12 @@ import {ZodValidationPipe,RequestValidationError} from '../../infrastructure/htt
 @Controller('api/v1/auth')
 export class AuthController{
  constructor(private readonly sessions:AuthRepository,@Inject(AUTH_CONFIG)private readonly config:AuthConfig){}
- private async resolve(cookie:unknown){const token=readSessionCookie(typeof cookie==='string'?cookie:undefined);return token?this.sessions.session(token):null;}
+ private async resolve(cookie:unknown){const token=readSessionCookie(typeof cookie==='string'?cookie:undefined,this.config.localHttp);return token?this.sessions.session(token):null;}
  private response(value:{token:string;expiresAt:Date;account?:{id:string;username:string}|null}){return authSessionResponseSchema.parse({user:value.account?{id:value.account.id,username:value.account.username}:null,csrfToken:csrfFor(value.token),expiresAt:value.expiresAt.toISOString()});}
  @Get('session')
  async session(@Headers('cookie')cookie:unknown,@Query(new ZodValidationPipe(taskQuerySchema))_query:unknown,@Res({passthrough:true})response:ServerResponse){
   response.setHeader('cache-control','no-store');const existing=await this.resolve(cookie);if(existing)return this.response(existing);
-  const created=await this.sessions.createAnonymous(this.config.anonymousSeconds);response.setHeader('set-cookie',sessionCookie(created.token,this.config.anonymousSeconds));return this.response(created);
+  const created=await this.sessions.createAnonymous(this.config.anonymousSeconds);response.setHeader('set-cookie',sessionCookie(created.token,this.config.anonymousSeconds,this.config.localHttp));return this.response(created);
  }
  @Get('me')
  async me(@Headers('cookie')cookie:unknown,@Query(new ZodValidationPipe(taskQuerySchema))_query:unknown,@Res({passthrough:true})response:ServerResponse){
@@ -28,12 +28,12 @@ export class AuthController{
   if(typeof type!=='string'||!/^application\/json(?:\s*;.*)?$/i.test(type))throw new RequestValidationError();
   const current=await this.resolve(cookie);if(!current)throw new UnauthorizedException();requireCsrf(current.token,csrf,origin,this.config.origin);
   const logged=await this.sessions.login(current.token,body.username,body.password,this.config.sessionSeconds);
-  response.setHeader('set-cookie',sessionCookie(logged.token,this.config.sessionSeconds));response.setHeader('cache-control','no-store');return authMeResponseSchema.parse(this.response(logged));
+  response.setHeader('set-cookie',sessionCookie(logged.token,this.config.sessionSeconds,this.config.localHttp));response.setHeader('cache-control','no-store');return authMeResponseSchema.parse(this.response(logged));
  }
  @Post('logout') @HttpCode(200)
  async logout(@Headers('cookie')cookie:unknown,@Headers('x-csrf-token')csrf:unknown,@Headers('origin')origin:unknown,
  @Body(new ZodValidationPipe(taskQuerySchema))_body:unknown,@Query(new ZodValidationPipe(taskQuerySchema))_query:unknown,@Res({passthrough:true})response:ServerResponse){
   const current=await this.resolve(cookie);if(!current)throw new UnauthorizedException();requireCsrf(current.token,csrf,origin,this.config.origin);await this.sessions.logout(current.token);
-  response.setHeader('set-cookie',sessionCookie(createSessionToken(),0));response.setHeader('cache-control','no-store');return logoutResponseSchema.parse({loggedOut:true});
+  response.setHeader('set-cookie',sessionCookie(createSessionToken(),0,this.config.localHttp));response.setHeader('cache-control','no-store');return logoutResponseSchema.parse({loggedOut:true});
  }
 }
