@@ -13,6 +13,7 @@ import { analysisEvidenceBlocks } from '../src/modules/analysis/prompt-evidence.
 import { redactContactText } from '../src/modules/models/privacy.js';
 import { z } from 'zod';
 import { evidenceRefSchema } from '../src/contracts/evidence.js';
+import { evidenceSelection } from '../src/modules/analysis/evidence-selection.js';
 
 function sample() {
   const claim = realAnalysisClaim();
@@ -91,7 +92,7 @@ await test('v2 prepared evidence retains exact UTF-16 offsets and excludes redac
 });
 
 await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and rejecting forged refs', async () => {
-  for (const promptVersion of ['analysis-v1', 'analysis-v2']) {
+  for (const promptVersion of ['analysis-v1', 'analysis-v2', 'analysis-v3']) {
     const { claim, document, parsed } = sample();
     claim.snapshot.promptVersion = promptVersion;
     let calls = 0, writes = 0, forged = false;
@@ -107,6 +108,9 @@ await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and 
           assert.equal(data.blocks[0]!.sourceRefs, undefined);
           return { output: parsed, usage: null };
         }
+        if (promptVersion === 'analysis-v3') {
+          return {output:{...parsed,skills:[{name:'TypeScript',context:null,sourceRefIds:[forged?'source-9-9':'source-0-0']}]},usage:null};
+        }
         const ref = data.blocks[0]!.sourceRefs![0]!;
         return { output: { ...parsed, skills: [{ ...parsed.skills[0]!,
           sourceRefs: [{ ...ref, blockId: forged ? randomUUID() : ref.blockId }] }] }, usage: null };
@@ -120,7 +124,7 @@ await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and 
     const budget = { reserve: async () => {} }, signal = new AbortController().signal;
     await service.extract(claim, budget, signal);
     assert.equal(writes, 1);
-    if (promptVersion === 'analysis-v2') {
+    if (promptVersion !== 'analysis-v1') {
       forged = true;
       await assert.rejects(service.extract(claim, budget, signal), /OUTPUT_INVALID/);
       assert.equal(calls, 3);
@@ -129,4 +133,14 @@ await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and 
     claim.snapshot.promptVersion = 'unsupported-v99';
     await assert.rejects(service.extract(claim, budget, signal), /UNSUPPORTED_INPUT/);
   }
+});
+
+await test('v3 evidence selection restores only document-owned references for extraction, profile and matching', () => {
+  const {claim,document,parsed}=sample(),selection=evidenceSelection(document);
+  const restored=selection.resume({...parsed,skills:[{name:'TypeScript',context:null,sourceRefIds:['source-0-0']}]});
+  validateEvidence(claim.ownerId,claim.ownerId,document,restored.skills[0]!.sourceRefs[0]);
+  assert.throws(()=>selection.resume({...parsed,skills:[{name:'TypeScript',context:null,sourceRefIds:['source-9-9']}]}),/OUTPUT_INVALID/);
+  const match=selection.match({judgments:[{requirementId:'req1',verdict:'met',reason:'原文提及技术',evidenceRefIds:['source-0-0']}]});
+  assert.equal(match.judgments[0]!.evidenceRefs[0]!.blockId,document.blocks[0]!.id);
+  assert.throws(()=>selection.match({judgments:[{requirementId:'req1',verdict:'met',reason:'非法编号',evidenceRefIds:['source-99-1']}]}),/OUTPUT_INVALID/);
 });

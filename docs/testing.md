@@ -1,5 +1,7 @@
 # 测试与验证
 
+2026-12-04 analysis-v3 进一步覆盖模型证据编号到当前文档引用的恢复、未知编号拒绝与多页真实PDF的浏览器链路。本轮完整集成154项通过，同时覆盖本机HTTP和原HTTPS认证；真实浏览器报告与重算的证据见progress。
+
 2026-12-04 的 analysis-v2 回归在 analysis-extraction 覆盖 UTF-16 emoji 位置、联系方式遮盖、原文引用、伪造引用拒绝和 v1 输入兼容。analysis-runtime 集成同时执行 v2 的常规完整流程及 v1 的 420 条要求预算边界。真实 PackyAPI、百炼、RabbitMQ、Checkpoint、Qdrant 与报告 HTTP 验收单独记录于 progress；合成样本通过不代表真实人群质量评测完成。
 
 S3.3提供[故障注入矩阵](fault-injection.md)、[离线质量脚本](quality-evaluation.md)、[任务创建测量](performance.md)、[隔离恢复](backup-recovery.md)与[依赖审计](dependency-audit.md)。`test:faults`会主动重启本项目RabbitMQ，必须独立串行执行；普通`test:integration`增加测试专有TCP代理故障与就绪探针，不自动重启容器。只读Docker归属代理的真实CLI检查是显式fixture，不修改Docker全局配置。模型质量、目标环境L1/L2解除和发布镜像仍按[发布清单](release-operations.md)延后，不能用合成数据补齐。

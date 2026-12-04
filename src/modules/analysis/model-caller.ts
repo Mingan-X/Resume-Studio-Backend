@@ -19,7 +19,8 @@ export class AnalysisModelCaller {
 
   async run<T>(claim: ExecutionClaim, budget: { reserve: (usage: UsageReservation) => Promise<void> },
     input: { stage: 'extract' | 'profile' | 'match'; instructions: string; data: string;
-      schema: z.ZodType<T>; validate: (output: unknown) => T }, signal: AbortSignal) {
+      schema: z.ZodType<T>; validate: (output: unknown) => T;
+      modelInput?: {schema:z.ZodType<unknown>;resolve:(output:unknown)=>T} }, signal: AbortSignal) {
     const snapshot = realAnalysisInputSchema.parse(claim.snapshot);
     if (claim.message.taskType !== 'analysis' || snapshot.ownerId !== claim.ownerId
       || snapshot.modelConfigVersion !== this.model.modelConfigVersion || snapshot.budget.currency !== this.model.policy.currency) {
@@ -37,7 +38,8 @@ export class AnalysisModelCaller {
     const reservations = new Set<Promise<void>>();
     const invoke = async () => {
       try {
-        const result = await this.model.run({ messages, schema: input.schema, validate: input.validate, signal, deadline,
+        const result = await this.model.run<unknown>({ messages, schema: input.modelInput?.schema ?? input.schema,
+          validate: raw => input.validate(input.modelInput ? input.modelInput.resolve(raw) : raw), signal, deadline,
           repairMessages: () => [...messages, new HumanMessage('上次输出未通过Schema或证据校验。仅依据原数据修复一次，不添加字段、分数或不存在的证据。')],
           reserve: async delta => {
             guard();
@@ -48,7 +50,7 @@ export class AnalysisModelCaller {
             guard();
           },
         });
-        guard(); return result;
+        guard(); return {...result,output:input.schema.parse(result.output)};
       } catch (error) {
         // Preserve database/fence errors so TaskDeliveryHandler refuses ACK on uncertain accounting.
         if (!(error instanceof ModelFailure)) throw error;
