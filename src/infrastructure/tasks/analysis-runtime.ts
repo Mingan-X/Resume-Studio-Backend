@@ -42,6 +42,7 @@ import { JobCorpusRepository } from '../jobs/corpus.repository.js';
 import { ScoringRepository } from './scoring.repository.js';
 import { ScoringPolicyRepository } from './scoring-policy.repository.js';
 import {LifecycleRepository} from '../lifecycle/lifecycle.repository.js';
+import { supportedAnalysisPromptVersions } from '../../modules/analysis/prompt-evidence.js';
 
 export function createAnalysisRuntime(database: DatabaseService, identity: IdentityPort, checkpoint: CheckpointConfig,
   model: ModelExecutor, embedding: EmbeddingExecutor, vector: JobIndexVector,
@@ -79,7 +80,7 @@ export function createAnalysisRuntime(database: DatabaseService, identity: Ident
       const input = realAnalysisInputSchema.parse(claim.snapshot), corpus = await new JobCorpusRepository(database).load(claim.ownerId, input.jobCorpusVersionId);
       const rubric = await jobs.findRubric(claim.ownerId, input.rubricVersion);
       if (!corpus || corpus.contentHash !== input.corpusHash || !rubric || rubric.contentHash !== input.rubricHash
-        || input.promptVersion !== 'analysis-v1' || input.embeddingVersion !== embedding.embeddingVersion
+        || !supportedAnalysisPromptVersions.includes(input.promptVersion) || input.embeddingVersion !== embedding.embeddingVersion
         || input.indexTarget.dimensions !== embedding.dimensions || input.indexTarget.provenance !== embedding.provenance) throw new TaskFailure('INPUT_INVALID');
       if (input.scoringPolicyHash) {
         const policy = await new ScoringPolicyRepository(database).load(claim.ownerId, input.scoringVersion);

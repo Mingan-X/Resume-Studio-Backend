@@ -30,6 +30,9 @@ await test('PROFILE requires all six dimensions, exact evidence, valid level/fea
   const unknown = judgments.map(item => ({ ...item, status: 'unknown', level: null, featureIds: [], rubricRefs: [], evidenceRefs: [], reason: '缺少证据' }));
   assert.equal(validateProfile(ownerId, document, rubric, { judgments: unknown }).judgments.every(item => item.level === null), true);
   assert.equal(profileModelOutputSchema.safeParse({ judgments: unknown.map(item => ({ ...item, level: 1 })) }).success, false);
+  assert.equal(profileModelOutputSchema.safeParse({
+    judgments: unknown.map((item, index) => ({ ...item, rubricRefs: judgments[index]!.rubricRefs })),
+  }).success, false);
 });
 await test('MATCH rejects missing/duplicate/unknown requirements and forged citations without dropping entries', () => {
   const { ownerId, document, ref } = fixture(), jobId = randomUUID();

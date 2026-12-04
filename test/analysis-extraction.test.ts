@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { realAnalysisClaim } from './support/analysis-inputs.js';
-import { extractedDocument } from '../src/modules/resumes/evidence.js';
+import { extractedDocument, validateEvidence } from '../src/modules/resumes/evidence.js';
 import { parsedResumeSchema } from '../src/contracts/parsed-resume.js';
 import type { ParsedResume } from '../src/contracts/parsed-resume.js';
 import { ResumeExtractionService } from '../src/modules/analysis/extraction.service.js';
 import { AnalysisModelCaller } from '../src/modules/analysis/model-caller.js';
 import { ModelExecutor } from '../src/modules/models/model-executor.js';
 import { normalizeEmployment } from '../src/modules/analysis/dates.js';
+import { analysisEvidenceBlocks } from '../src/modules/analysis/prompt-evidence.js';
+import { redactContactText } from '../src/modules/models/privacy.js';
+import { z } from 'zod';
+import { evidenceRefSchema } from '../src/contracts/evidence.js';
 
 function sample() {
   const claim = realAnalysisClaim();
@@ -61,4 +65,68 @@ await test('employment normalizes frozen asOfDate, merges overlap and leaves unk
   assert.equal(normalizeEmployment(value, '2026-11-27').incompleteIntervals, 3);
   assert.equal(normalizeEmployment(value, '2026-12-27').knownMonths, 35);
   assert.equal(normalizeEmployment({ ...parsed, work: [work('2026-02','2026-01')] }, '2026-11-27').incompleteIntervals, 1);
+});
+
+await test('v2 prepared evidence retains exact UTF-16 offsets and excludes redacted contacts', () => {
+  const ownerId = randomUUID();
+  const document = extractedDocument(randomUUID(), 'b'.repeat(64), { parserVersion: 'test-v1', warnings: [],
+    blocks: [
+      { text: '开发😀TypeScript。联系 synthetic@example.test，负责接口。', location: { kind: 'TEXT', paragraph: 0 } },
+      { text: 'synthetic@example.test', location: { kind: 'TEXT', paragraph: 1 } },
+    ] });
+  const blocks = analysisEvidenceBlocks(document, 'analysis-v2');
+  assert.doesNotMatch(JSON.stringify(blocks), /synthetic@example/);
+  const refs = blocks[0]!.sourceRefs!;
+  assert.equal(refs.length, 2);
+  assert.ok(refs[0]!.quote.includes('😀'));
+  assert.ok(refs[1]!.start > refs[0]!.end);
+  for (const ref of refs) {
+    assert.equal(ref.end - ref.start, ref.quote.length);
+    assert.doesNotMatch(ref.quote, /█/);
+    validateEvidence(ownerId, ownerId, document, ref);
+  }
+  assert.deepEqual(blocks[1]!.sourceRefs, []);
+  assert.deepEqual(analysisEvidenceBlocks(document, 'analysis-v1'),
+    document.blocks.map(block => ({ blockId: block.id, text: redactContactText(block.text) })));
+});
+
+await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and rejecting forged refs', async () => {
+  for (const promptVersion of ['analysis-v1', 'analysis-v2']) {
+    const { claim, document, parsed } = sample();
+    claim.snapshot.promptVersion = promptVersion;
+    let calls = 0, writes = 0, forged = false;
+    const dataSchema = z.object({ blocks: z.array(z.object({
+      blockId: z.uuid(), text: z.string(), sourceRefs: z.array(evidenceRefSchema).optional(),
+    })) });
+    const model = new AnalysisModelCaller(new ModelExecutor({
+      modelConfigVersion: claim.snapshot.modelConfigVersion,
+      invoke: async request => {
+        calls++;
+        const data = dataSchema.parse(JSON.parse(String(request.messages[1]!.content)));
+        if (promptVersion === 'analysis-v1') {
+          assert.equal(data.blocks[0]!.sourceRefs, undefined);
+          return { output: parsed, usage: null };
+        }
+        const ref = data.blocks[0]!.sourceRefs![0]!;
+        return { output: { ...parsed, skills: [{ ...parsed.skills[0]!,
+          sourceRefs: [{ ...ref, blockId: forged ? randomUUID() : ref.blockId }] }] }, usage: null };
+      },
+    }, policy));
+    const service = new ResumeExtractionService({ document: async () => document }, {
+      load: async () => null,
+      save: async (_claim, _hash, content) => { writes++; return { id: randomUUID(), content: parsedResumeSchema.parse(content) }; },
+      exclusive: async (_claim, signal, work) => work(signal),
+    }, model);
+    const budget = { reserve: async () => {} }, signal = new AbortController().signal;
+    await service.extract(claim, budget, signal);
+    assert.equal(writes, 1);
+    if (promptVersion === 'analysis-v2') {
+      forged = true;
+      await assert.rejects(service.extract(claim, budget, signal), /OUTPUT_INVALID/);
+      assert.equal(calls, 3);
+      assert.equal(writes, 1);
+    }
+    claim.snapshot.promptVersion = 'unsupported-v99';
+    await assert.rejects(service.extract(claim, budget, signal), /UNSUPPORTED_INPUT/);
+  }
 });

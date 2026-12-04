@@ -20,6 +20,8 @@ NodeArtifact的operationKey覆盖owner、taskType/taskId、node、branchKey、in
 
 ResumeExtraction按owner/resumeVersion/prompt/model/schema唯一并保存输入/输出hash，可跨任务复用，不按taskId重复抽取。跨任务采用会话advisory lock，竞争失败交给既有有界任务重试；不持有数据库事务等待模型。缓存命中仍验证当前任务执行权和证据。新prompt或模型配置须使用新版本，不能同版本更换实现。
 
+analysis-v2 在 EXTRACT、PROFILE、MATCH 的 blocks 中提供代码预计算的 sourceRefs。引用覆盖每个文本块中连续且未被联系方式遮盖的原文区间，start/end 使用 UTF-16 半开位置。模型选择支持结论的引用并原样复制，输出仍通过版本、所有者、区间和逐字校验。EXTRACT 同时明确单独技术能力归入 skills，具体项目经历才归入 projects。PROFILE 明确 unknown 时 level=null 且 featureIds/rubricRefs 为空数组，避免模型为缺失证据附加默认等级规则。analysis-v1 继续按原输入和提示词执行；缓存与节点产物随 promptVersion 隔离。启用新配置时显式填写 promptVersion=analysis-v2。
+
 日期计算使用冻结asOfDate。只有年份的日期不补月份；明确“仍在职”且无结束日期才使用asOfDate。重叠任职区间合并，起止月采用半开月区间，knownMonths是按已知年月区间计算的月份值，不表示精确到日的任职时长；反向、未来、冲突或缺月日期计入incompleteIntervals。EXTRACT保留原结构化日期，按任务计算归一化结果，避免不同asOfDate污染共享缓存。
 
 ## PROFILE
