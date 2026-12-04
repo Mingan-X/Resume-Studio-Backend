@@ -1,5 +1,11 @@
 # 开发进度
 
+## 2026-12-04 S3.2-T1/T2 本机 HTTP 登录
+
+- 维护者指出本机开发不应强制配置 HTTPS。本轮增加显式 AUTH_LOCAL_HTTP_ENABLED，仅允许 APP_ENV=development、API 监听回环地址和精确的本机 HTTP Origin。使用独立 resume_dev_session Cookie，保留 HttpOnly/SameSite/CSRF、会话轮换、所有权与退出撤销；默认和生产配置继续使用 HTTPS 及 Secure Cookie。
+- 已通过 typecheck、Lint、149 项基础测试、OpenAPI 检查，以及 HTTPS/本机HTTP登录和生产会话身份隔离的 3 项真实数据库专项。浏览器在 http://127.0.0.1:4173 实际登录并上传合成PDF成功，三页解析文本逐页核对完整。
+- 本轮本地 .env 已配置 analysis-v2、真实 PackyAPI/百炼、索引目标、账号、存储目录与 API 开关。合成账号密码只保存在 Git 忽略的 data/local-account.json，实际页面、报告与重算验收继续按 F3.2-T2 执行。
+
 按时间倒序记录每个阶段或任务的完成情况与验证证据。阶段定义与状态总表见[开发计划](development-roadmap.md)。
 
 记录规则：

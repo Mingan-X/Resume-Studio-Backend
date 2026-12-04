@@ -19,7 +19,7 @@ export class SessionGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getClass() === AuthController || context.getClass() === HealthController || context.getClass() === ReadinessController) return true;
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const token = readSessionCookie(request.headers.cookie);
+    const token = readSessionCookie(request.headers.cookie, this.config.localHttp);
     const session = token ? await this.sessions.session(token) : null;
     if (!session?.account) throw new UnauthorizedException();
     this.limits.require(session.account.ownerId,this.config.ownerRequestsPerMinute);

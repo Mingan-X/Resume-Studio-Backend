@@ -22,6 +22,9 @@ export const apiConfigSchema = z.object({
     modelConfigFile: z.string().min(1).refine(isAbsolute).optional(), indexTargetFile: z.string().min(1).refine(isAbsolute).optional(),
   }).strict().optional(),
 }).superRefine((config, ctx) => {
+  if (config.auth?.localHttp && (config.APP_ENV !== 'development' || !['127.0.0.1', '::1'].includes(config.HTTP_HOST))) {
+    ctx.addIssue({ code: 'custom', path: ['auth', 'localHttp'], message: 'Local HTTP sessions require loopback development' });
+  }
   if (config.readiness && (!config.tasks || config.readiness.databaseUrl !== config.tasks.databaseUrl)) {
     ctx.addIssue({ code: 'custom', path: ['readiness'], message: 'Readiness requires the same task database' });
   }
@@ -55,6 +58,8 @@ export class ConfigValidationError extends Error {
 export function loadConfig(role: 'api', env: NodeJS.ProcessEnv): ApiConfig;
 export function loadConfig(role: 'worker', env: NodeJS.ProcessEnv): WorkerConfig;
 export function loadConfig(role: AppConfig['role'], env: NodeJS.ProcessEnv): AppConfig {
+  if (role === 'api' && env.AUTH_LOCAL_HTTP_ENABLED !== undefined && !['true', 'false'].includes(env.AUTH_LOCAL_HTTP_ENABLED)) throw new ConfigValidationError(['AUTH_LOCAL_HTTP_ENABLED']);
+  if (role === 'api' && env.AUTH_LOCAL_HTTP_ENABLED === 'true' && env.AUTH_ENABLED !== 'true') throw new ConfigValidationError(['AUTH_LOCAL_HTTP_ENABLED']);
   if (role === 'api' && env.READINESS_ENABLED !== undefined && !['true', 'false'].includes(env.READINESS_ENABLED)) throw new ConfigValidationError(['READINESS_ENABLED']);
   if (role === 'api' && env.AUTH_ENABLED !== undefined && !['true','false'].includes(env.AUTH_ENABLED)) throw new ConfigValidationError(['AUTH_ENABLED']);
   if (role === 'api' && env.TASK_API_ENABLED !== undefined && !['true','false'].includes(env.TASK_API_ENABLED)) {
@@ -73,6 +78,7 @@ export function loadConfig(role: AppConfig['role'], env: NodeJS.ProcessEnv): App
     HTTP_PORT: env.HTTP_PORT,
     ...(role === 'api' && env.READINESS_ENABLED === 'true' ? { readiness: { databaseUrl: env.DATABASE_URL, rabbitmqUrl: env.RABBITMQ_URL } } : {}),
     ...(role === 'api' && env.AUTH_ENABLED === 'true' ? {auth:{databaseUrl:env.DATABASE_URL,origin:env.AUTH_ORIGIN,
+      localHttp: env.AUTH_LOCAL_HTTP_ENABLED === 'true',
       ...(env.AUTH_SESSION_SECONDS!==undefined?{sessionSeconds:Number(env.AUTH_SESSION_SECONDS)}:{}),
       ...(env.AUTH_ANONYMOUS_SECONDS!==undefined?{anonymousSeconds:Number(env.AUTH_ANONYMOUS_SECONDS)}:{})}} : {}),
     ...(role === 'api' && env.TASK_API_ENABLED === 'true' ? { tasks: { databaseUrl: env.DATABASE_URL } } : {}),
@@ -85,7 +91,7 @@ export function loadConfig(role: AppConfig['role'], env: NodeJS.ProcessEnv): App
   if (!parsed.success) {
     throw new ConfigValidationError(
       [...new Set(parsed.error.issues.map((issue) => issue.path[0] === 'tasks' ? 'DATABASE_URL'
-        : issue.path[0] === 'auth' ? issue.path[1] === 'origin' ? 'AUTH_ORIGIN' : issue.path[1] === 'sessionSeconds' ? 'AUTH_SESSION_SECONDS' : issue.path[1] === 'anonymousSeconds' ? 'AUTH_ANONYMOUS_SECONDS' : 'DATABASE_URL'
+        : issue.path[0] === 'auth' ? issue.path[1] === 'localHttp' ? 'AUTH_LOCAL_HTTP_ENABLED' : issue.path[1] === 'origin' ? 'AUTH_ORIGIN' : issue.path[1] === 'sessionSeconds' ? 'AUTH_SESSION_SECONDS' : issue.path[1] === 'anonymousSeconds' ? 'AUTH_ANONYMOUS_SECONDS' : 'DATABASE_URL'
         : issue.path[0] === 'resumes' ? issue.path[1] === 'storageRoot' ? 'STORAGE_ROOT' : 'DATABASE_URL'
         : issue.path[0] === 'jobs' ? issue.path[1] === 'modelConfigFile' ? 'JOB_MODEL_CONFIG_FILE' : issue.path[1] === 'indexTargetFile' ? 'JOB_INDEX_TARGET_FILE' : 'DATABASE_URL'
         : issue.path[0] === 'analysisConfigFile' ? 'ANALYSIS_CONFIG_FILE' : String(issue.path[0])))].sort(),

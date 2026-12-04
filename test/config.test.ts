@@ -56,6 +56,22 @@ await test('Worker needs APP_ENV but has no dependency on HTTP settings', () => 
   assert.throws(() => loadConfig('worker', {}), ConfigValidationError);
 });
 
+await test('HTTP login is explicit and restricted to loopback development', () => {
+  const env={APP_ENV:'development',HTTP_PORT:'3000',AUTH_ENABLED:'true',AUTH_LOCAL_HTTP_ENABLED:'true',
+    AUTH_ORIGIN:'http://127.0.0.1:4173',DATABASE_URL:'postgresql://resume_studio_test:synthetic@127.0.0.1:55432/resume_studio_s12_test'};
+  assert.equal(loadConfig('api',env).auth?.localHttp,true);
+  for(const origin of ['http://localhost:4173','http://[::1]:4173']) {
+    assert.equal(loadConfig('api',{...env,AUTH_ORIGIN:origin}).auth?.localHttp,true);
+  }
+  for(const patch of [{APP_ENV:'production'},{APP_ENV:'test'},{HTTP_HOST:'0.0.0.0'},
+    {AUTH_ORIGIN:'http://evil.example'},{AUTH_ORIGIN:'http://localhost.evil.example'},
+    {AUTH_LOCAL_HTTP_ENABLED:'false'},{AUTH_LOCAL_HTTP_ENABLED:'yes'},{AUTH_ENABLED:'false'}]) {
+    assert.throws(()=>loadConfig('api',{...env,...patch}),ConfigValidationError);
+  }
+  const production=loadConfig('api',{...env,APP_ENV:'production',AUTH_LOCAL_HTTP_ENABLED:'false',AUTH_ORIGIN:'https://resume.example'});
+  assert.equal(production.auth?.localHttp,false);
+});
+
 await test('task API is explicit, uses the project database and refuses production or public development identity', () => {
   const valid = { APP_ENV: 'test', HTTP_PORT: '3000', TASK_API_ENABLED: 'true',
     DATABASE_URL: 'postgresql://resume_studio_test:synthetic-only@127.0.0.1:55432/resume_studio_s12_test' };

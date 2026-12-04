@@ -18,6 +18,8 @@ S3.2生命周期政策：简历版本上传满30天清理其关联业务数据�
 
 ## API与Worker接线（S3.2-T2）
 
+本机浏览器调试可设置 APP_ENV=development、HTTP_HOST=127.0.0.1、AUTH_ENABLED=true、AUTH_LOCAL_HTTP_ENABLED=true、AUTH_ORIGIN=http://127.0.0.1:4173。该模式使用独立的 resume_dev_session Cookie（HttpOnly、SameSite=Strict），允许 HTTP 登录、轮换、CSRF 和登出。配置同时限制 API 监听回环地址、Origin 为 localhost/127.0.0.1/[::1]，生产环境拒绝启用。默认 AUTH_LOCAL_HTTP_ENABLED=false 时要求 HTTPS 并使用原 __Host-resume_session Secure Cookie。
+
 `AUTH_ENABLED=true`、`AUTH_ORIGIN=https://<实际同源主机>`及同业务库DATABASE_URL启用会话模式；AUTH_SESSION_SECONDS/AUTH_ANONYMOUS_SECONDS为可选秒数。生产业务路由必须启用，缺失/非法Origin启动失败。未启用时仅development/test与loopback允许固定开发身份。数据库仍须符合现有项目实例校验，生产配置测试不表示目标服务器已部署。
 
 全局Guard保护业务Controller（健康检查与认证自身流程除外）；服务端查会话后把owner放入请求内部Symbol，request-scoped IdentityPort读取它。客户端正文、query、owner头均不能替换身份。业务非GET/HEAD要求CSRF与Origin；登录失效401，CSRF拒绝403，其他owner资源404。SSE在建立连接时校验会话，单连接最长300秒，失效会话不能重连；当前不承诺登出即时断开已建立SSE。
