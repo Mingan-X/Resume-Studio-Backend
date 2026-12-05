@@ -46,7 +46,7 @@ await test('S2.1 real database preserves resume identity, owner constraints, imm
   for (const id of [randomUUID(), randomUUID()]) { await db.owner.create({ data: { id } }); owners.push(id); }
   const ownerId = owners[0]!, otherOwner = owners[1]!;
   const sample = (owner = ownerId): z.infer<typeof registerResumeSchema> => ({ ownerId: owner, idempotencyKey: randomUUID(),
-    resumeId: randomUUID(), resumeVersionId: randomUUID(),
+    resumeId: randomUUID(), resumeVersionId: randomUUID(), displayName: null,
     file: { id: randomUUID(), ownerId: owner, storageKey: randomUUID(), sha256: 'a'.repeat(64),
       mime: 'application/pdf', size: 10, createdAt: new Date().toISOString() },
     blocks: [{ id: randomUUID(), ordinal: 0, text: '合成中文\n项目😀',
@@ -60,6 +60,10 @@ await test('S2.1 real database preserves resume identity, owner constraints, imm
     await assert.rejects(repository.register({ ...input, file: { ...input.file, sha256: 'b'.repeat(64) } }), IdempotencyConflictError);
     assert.equal(await repository.findVersion(otherOwner, input.resumeVersionId), null);
     assert.equal((await repository.findVersion(ownerId, input.resumeVersionId))?.blocks[0]?.text, input.blocks[0]?.text);
+    assert.equal((await repository.findVersion(ownerId, input.resumeVersionId))?.displayName, null);
+    const legacy = (await repository.list(ownerId, 10)).find(row => row.id === input.resumeId);
+    assert.equal(legacy?.versions[0]?.displayName, null);
+    assert.equal(legacy?.versions[0]?.extractedDocument, null);
     assert.equal(await repository.isReferenced(input.file.storageKey), true);
     await assert.rejects(repository.register({ ...input, ownerId: otherOwner }));
   });
@@ -72,6 +76,7 @@ await test('S2.1 real database preserves resume identity, owner constraints, imm
     await assert.rejects(db.fileAsset.update({ where: { id: input.file.id }, data: { sha256: 'c'.repeat(64) } }));
     await assert.rejects(db.evidenceBlock.update({ where: { id: input.blocks[0]!.id }, data: { text: 'changed' } }));
     await assert.rejects(db.resumeVersion.update({ where: { id: input.resumeVersionId }, data: { version: 2 } }));
+    await assert.rejects(db.resumeVersion.update({ where: { id: input.resumeVersionId }, data: { displayName: 'changed.pdf' } }));
   });
   await t.test('late block insertion failure rolls back file, resume, version and idempotency records', async () => {
     const failing = sample(); failing.blocks[0]!.id = input.blocks[0]!.id;

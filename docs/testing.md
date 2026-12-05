@@ -1,5 +1,7 @@
 # 测试与验证
 
+2026-12-05 S2.1-T8/T10增加简历展示元数据：[名称清理专项](../test/resume-display-name.test.ts)覆盖路径、控制字符和Unicode长度；真实resume-api验证中文multipart、上传/列表/详情字段和改名重放，resume-persistence验证旧名称null、缺失解析产物及版本不可变。迁移只加nullable列，历史名称不回填；完整结果见progress。
+
 2026-12-05 analysis-v4增加[匹配证据专项](../test/matching-evidence.test.ts)：通过实际MatchingService和ModelExecutor验证EXTRACT未引用的原文仍可用于语义匹配、确实缺证据保留unknown、数值阈值不交给模型、非法编号一次修复后显式失败，以及v1/v2/v3请求兼容。EXTRACT专项覆盖v4编号还原和伪造引用拒绝；完整analysis-runtime的小样本路径改用v4，420/400预算仍用v1。模型语义正确性由独立真实样本复验记录，不把假模型测试作为准确率。
 
 2026-12-04 analysis-v3 进一步覆盖模型证据编号到当前文档引用的恢复、未知编号拒绝与多页真实PDF的浏览器链路。本轮完整集成154项通过，同时覆盖本机HTTP和原HTTPS认证；真实浏览器报告与重算的证据见progress。

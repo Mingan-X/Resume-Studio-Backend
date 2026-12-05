@@ -49,10 +49,11 @@ await test('S2.1 real upload HTTP, files and database preserve idempotency, pagi
     return fetch(`${base}/api/v1/resumes`, { method: 'POST', headers: { 'Idempotency-Key': key }, body: form });
   };
   const bytes = syntheticPdf([{ text: '合成简历' }]), key = randomUUID();
-  const first = await upload(bytes, key); assert.equal(first.status, 201);
+  const first = await upload(bytes, key, '合成简历.pdf'); assert.equal(first.status, 201);
   const saved = resumeVersionResponseSchema.parse(await first.json());
+  assert.equal(saved.displayName, '合成简历.pdf'); assert.equal(saved.parseStatus, 'PARSED');
   await t.test('same-key replay persists one version; conflicts are 409 and responses hide internal data', async () => {
-    const replay = await upload(bytes, key); assert.equal(replay.status, 201); assert.deepEqual(await replay.json(), saved);
+    const replay = await upload(bytes, key, 'renamed.pdf'); assert.equal(replay.status, 201); assert.deepEqual(await replay.json(), saved);
     const conflict = await upload(syntheticPdf([{ text: '不同内容' }]), key); assert.equal(conflict.status, 409); await conflict.body?.cancel();
     assert.equal(await db.resume.count({ where: { ownerId } }), 1);
     assert.equal((await readdir(join(root, 'files'))).length, 1);
@@ -70,6 +71,8 @@ await test('S2.1 real upload HTTP, files and database preserve idempotency, pagi
     assert.equal(page.items.length, 1); assert.ok(page.nextCursor);
     const next = resumeListResponseSchema.parse(await (await fetch(`${base}/api/v1/resumes?limit=1&cursor=${page.nextCursor}`)).json());
     assert.equal(next.items.length, 1); assert.notEqual(next.items[0]?.id, page.items[0]?.id); assert.equal(next.nextCursor, null);
+    assert.equal(page.items[0]?.displayName, 'resume.docx'); assert.equal(page.items[0]?.parseStatus, 'PARSED');
+    assert.equal(next.items[0]?.displayName, '合成简历.pdf'); assert.equal(next.items[0]?.parseStatus, 'PARSED');
     const path = `${base}/api/v1/resumes/${saved.resumeId}/versions/${saved.resumeVersionId}`;
     assert.deepEqual(await (await fetch(path)).json(), saved);
     activeOwner = otherOwner;

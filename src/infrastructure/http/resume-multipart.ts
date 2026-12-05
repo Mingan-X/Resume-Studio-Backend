@@ -7,7 +7,7 @@ import type { StagedFile, StoragePort } from '../../modules/storage/storage.port
 
 export async function receiveResume(request: IncomingMessage, storage: StoragePort, signal: AbortSignal): Promise<{ file: StagedFile; filename: string; mime: string }> {
   let parser;
-  try { parser = busboy({ headers: request.headers, limits: { files: 1, fields: 0, parts: 2, fileSize: 10 * 1024 * 1024 + 1, headerPairs: 100 } }); }
+  try { parser = busboy({ headers: request.headers, defParamCharset: 'utf8', limits: { files: 1, fields: 0, parts: 2, fileSize: 10 * 1024 * 1024 + 1, headerPairs: 100 } }); }
   catch { throw new BadRequestException(); }
   let staged: StagedFile | undefined, filename = '', mime = '', failure: unknown, seen = false;
   let pending: Promise<void> = Promise.resolve();
