@@ -10,9 +10,11 @@ export const fileAssetSchema = z.object({
 }).strict();
 export const resumeSummarySchema = z.object({
   id: z.uuid(), latestVersionId: z.uuid(), version: z.int().positive(), createdAt: z.iso.datetime(),
+  displayName: z.string().min(1).max(255).nullable(), parseStatus: z.enum(['PARSED', 'UNKNOWN']),
 }).strict();
 export const resumeVersionResponseSchema = z.object({
   resumeId: z.uuid(), resumeVersionId: z.uuid(), version: z.int().positive(),
+  displayName: z.string().min(1).max(255).nullable(), parseStatus: z.literal('PARSED'),
   file: z.object({ sha256: sha256Schema, mime: documentMimeSchema, size: z.int().positive() }).strict(),
   extractedDocument: extractedDocumentSchema, createdAt: z.iso.datetime(),
 }).strict().refine(value => value.extractedDocument.sourceVersionId === value.resumeVersionId

@@ -9,6 +9,7 @@ import type { ParserPort } from '../parsing/contracts.js';
 import { extractedDocument } from './evidence.js';
 import { documentMimeSchema, resumeListResponseSchema, resumeVersionResponseSchema } from '../../contracts/resumes.js';
 import { RequestValidationError } from '../../infrastructure/http/zod-validation.pipe.js';
+import { resumeDisplayName } from './display-name.js';
 
 export const RESUME_STORAGE = Symbol('RESUME_STORAGE'), RESUME_PARSER = Symbol('RESUME_PARSER');
 const cursorSchema = z.object({ createdAt: z.iso.datetime(), id: z.uuid() }).strict();
@@ -29,6 +30,7 @@ export class ResumeService {
       const document = extractedDocument(resumeVersionId, file.sha256, parsed);
       signal.throwIfAborted(); await this.storage.commit(file); signal.throwIfAborted();
       const result = await this.repository.register({ ownerId, idempotencyKey: key, resumeId, resumeVersionId,
+        displayName: resumeDisplayName(filename),
         file: { id: randomUUID(), ownerId, storageKey: file.storageKey, sha256: file.sha256,
           mime: documentMimeSchema.parse(mime), size: file.size, createdAt: new Date().toISOString() }, blocks: document.blocks, document,
       }, signal);
@@ -46,6 +48,7 @@ export class ResumeService {
     const row = await this.repository.findVersion(ownerId, versionId), document = await this.repository.document(ownerId, versionId);
     if (!row || row.resumeId !== resumeId || !document) throw new NotFoundException();
     return resumeVersionResponseSchema.parse({ resumeId: row.resumeId, resumeVersionId: row.id, version: row.version,
+      displayName: row.displayName, parseStatus: 'PARSED',
       file: { sha256: row.fileHash, mime: row.fileAsset.mime, size: row.fileAsset.size }, extractedDocument: document, createdAt: row.createdAt.toISOString() });
   }
   async list(limit: number, cursor?: string) {
@@ -56,6 +59,7 @@ export class ResumeService {
     }
     const rows = await this.repository.list(await this.identity.getOwnerId(), limit, decoded), page = rows.slice(0, limit), last = page.at(-1);
     return resumeListResponseSchema.parse({ items: page.map(row => ({ id: row.id, latestVersionId: row.versions[0]?.id,
+      displayName: row.versions[0]?.displayName ?? null, parseStatus: row.versions[0]?.extractedDocument ? 'PARSED' : 'UNKNOWN',
       version: row.versions[0]?.version, createdAt: row.createdAt.toISOString() })),
       nextCursor: rows.length > limit && last ? Buffer.from(JSON.stringify({ id: last.id, createdAt: last.createdAt.toISOString() })).toString('base64url') : null });
   }

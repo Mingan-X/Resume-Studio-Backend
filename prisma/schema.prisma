@@ -217,6 +217,7 @@ model ResumeVersion {
   resumeId String @map("resume_id") @db.Uuid
   resume Resume @relation(fields: [ownerId, resumeId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
   version Int
+  displayName String? @map("display_name") @db.VarChar(255)
   fileAssetId String @map("file_asset_id") @db.Uuid
   fileHash String @map("file_hash") @db.Char(64)
   fileAsset FileAsset @relation(fields: [ownerId, fileAssetId, fileHash], references: [ownerId, id, sha256], onDelete: NoAction, onUpdate: NoAction)

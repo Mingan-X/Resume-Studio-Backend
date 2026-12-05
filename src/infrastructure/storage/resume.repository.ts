@@ -9,6 +9,7 @@ import type { StorageReferencePort } from '../../modules/storage/storage.port.js
 
 export const registerResumeSchema = z.object({
   ownerId: z.uuid(), idempotencyKey: z.uuid(), resumeId: z.uuid(), resumeVersionId: z.uuid(),
+  displayName: z.string().min(1).max(255).nullable().default(null),
   file: fileAssetSchema, blocks: z.array(evidenceBlockSchema), document: extractedDocumentSchema.optional(),
 }).strict().refine(value => value.ownerId === value.file.ownerId)
   .refine(value => value.blocks.every((block, index) => block.ordinal === index)
@@ -37,7 +38,7 @@ export class ResumeRepository implements StorageReferencePort {
       await tx.fileAsset.create({ data: { ...value.file, createdAt: new Date(value.file.createdAt) } });
       await tx.resume.create({ data: { id: value.resumeId, ownerId: value.ownerId } });
       await tx.resumeVersion.create({ data: { id: value.resumeVersionId, ownerId: value.ownerId,
-        resumeId: value.resumeId, version: 1, fileAssetId: value.file.id, fileHash: value.file.sha256,createdAt:new Date(value.file.createdAt) } });
+        resumeId: value.resumeId, version: 1, displayName: value.displayName, fileAssetId: value.file.id, fileHash: value.file.sha256,createdAt:new Date(value.file.createdAt) } });
       await tx.evidenceBlock.createMany({ data: value.blocks.map(block => ({
         ...block, ownerId: value.ownerId, sourceVersionId: value.resumeVersionId,
       })) });
@@ -97,6 +98,6 @@ export class ResumeRepository implements StorageReferencePort {
       ...(cursor ? { OR: [{ createdAt: { lt: new Date(cursor.createdAt) } },
         { createdAt: new Date(cursor.createdAt), id: { lt: cursor.id } }] } : {}),
     }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit + 1,
-    include: { versions: { orderBy: { version: 'desc' }, take: 1 } } });
+    include: { versions: { orderBy: { version: 'desc' }, take: 1, include: { extractedDocument: { select: { sourceVersionId: true } } } } } });
   }
 }

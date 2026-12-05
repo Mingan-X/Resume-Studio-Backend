@@ -23,7 +23,7 @@ await test('document identity and response projections reject ambiguous or inter
   assert.equal(extractedDocumentSchema.safeParse(document).success, true);
   assert.equal(extractedDocumentSchema.safeParse({ ...document, blocks: [...document.blocks, ...document.blocks] }).success, false);
   assert.equal(extractedDocumentSchema.safeParse({ ...document, blocks: [] }).success, false);
-  const response = { resumeId: randomUUID(), resumeVersionId: id, version: 1,
+  const response = { resumeId: randomUUID(), resumeVersionId: id, version: 1, displayName: null, parseStatus: 'PARSED',
     file: { sha256: hash, mime: 'application/pdf', size: 1 }, extractedDocument: document, createdAt: new Date().toISOString() };
   assert.equal(resumeVersionResponseSchema.safeParse(response).success, true);
   assert.equal(resumeVersionResponseSchema.safeParse({ ...response, ownerId: randomUUID() }).success, false);
