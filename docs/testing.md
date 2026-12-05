@@ -1,5 +1,7 @@
 # 测试与验证
 
+2026-12-05 analysis-v4增加[匹配证据专项](../test/matching-evidence.test.ts)：通过实际MatchingService和ModelExecutor验证EXTRACT未引用的原文仍可用于语义匹配、确实缺证据保留unknown、数值阈值不交给模型、非法编号一次修复后显式失败，以及v1/v2/v3请求兼容。EXTRACT专项覆盖v4编号还原和伪造引用拒绝；完整analysis-runtime的小样本路径改用v4，420/400预算仍用v1。模型语义正确性由独立真实样本复验记录，不把假模型测试作为准确率。
+
 2026-12-04 analysis-v3 进一步覆盖模型证据编号到当前文档引用的恢复、未知编号拒绝与多页真实PDF的浏览器链路。本轮完整集成154项通过，同时覆盖本机HTTP和原HTTPS认证；真实浏览器报告与重算的证据见progress。
 
 2026-12-04 的 analysis-v2 回归在 analysis-extraction 覆盖 UTF-16 emoji 位置、联系方式遮盖、原文引用、伪造引用拒绝和 v1 输入兼容。analysis-runtime 集成同时执行 v2 的常规完整流程及 v1 的 420 条要求预算边界。真实 PackyAPI、百炼、RabbitMQ、Checkpoint、Qdrant 与报告 HTTP 验收单独记录于 progress；合成样本通过不代表真实人群质量评测完成。

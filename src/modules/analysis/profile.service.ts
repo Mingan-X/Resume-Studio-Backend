@@ -16,7 +16,7 @@ import { rubricVersionSchema } from '../../contracts/rubric.js';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import type { z } from 'zod';
 import type { ProfileAssessment } from '../../contracts/profile.js';
-import { analysisEvidenceBlocks, preparedEvidenceInstructions, supportedAnalysisPromptVersions } from './prompt-evidence.js';
+import { analysisEvidenceBlocks, preparedEvidenceInstructions, supportedAnalysisPromptVersions, usesEvidenceSelection } from './prompt-evidence.js';
 import { evidenceSelection, evidenceSelectionInstructions, profileSelectionSchema } from './evidence-selection.js';
 
 export function validateProfile(ownerId: string, document: ExtractedDocument, rawRubric: unknown, raw: unknown) {
@@ -52,7 +52,7 @@ export class ProfileService {
       if (prior.content.inputHash !== inputHash || prior.content.extractionId !== extraction.id) throw new TaskFailure('INPUT_INVALID');
       validateProfile(claim.ownerId, document, rubric.content, { judgments: prior.content.judgments }); return prior;
     }
-    const selection = input.promptVersion === 'analysis-v3' ? evidenceSelection(document) : undefined;
+    const selection = usesEvidenceSelection(input.promptVersion) ? evidenceSelection(document) : undefined;
     const data = { parsed, rubric: rubric.content, sourceVersionId: document.sourceVersionId,
       ...(selection ? selection.data : {blocks: analysisEvidenceBlocks(document, input.promptVersion)}) };
     const state = Annotation.Root({ judgments: Annotation<z.infer<typeof profileModelOutputSchema>['judgments']>(),

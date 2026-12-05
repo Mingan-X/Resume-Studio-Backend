@@ -2,7 +2,7 @@
 
 当前实现包含S2.5评分与S3.1报告：带scoringPolicyHash的任务在MATCH后执行SCORE→RANK，JOIN等待画像和排名；新reportVersion=1任务通过SAVE与消费完成事务提交报告。历史快照保持对应原图/幂等身份。政策、资格与重算见[评分说明](scoring.md)，报告/SSE见[报告说明](reports.md)。本文的语义处理说明继续适用，临时FINALIZE只用于历史任务。
 
-当前提供真实分析输入、业务图、语义抽取、六维画像、冻结召回、逐项匹配、确定性评分排名和报告终态。执行模型和embedding经明确配置的端口注入；本地工程验证只使用测试注入的确定性模型/向量，不证明真实模型质量。真实调用T9及正式Rubric审核按[路线图](development-roadmap.md)统一验收延后。
+当前提供真实分析输入、业务图、语义抽取、六维画像、冻结召回、逐项匹配、确定性评分排名和报告终态。执行模型和embedding经明确配置的端口注入；自动化工程验证使用确定性模型/向量，真实合成样本记录见progress，两者都不替代人工质量评测。正式Rubric审核与质量门禁按[路线图](development-roadmap.md)保留。
 
 ## 图、恢复与产物
 
@@ -31,6 +31,10 @@ analysis-v3 将模型输出中的引用改为 sourceRefIds/evidenceRefIds。编�
 画像子图先调用模型判断，再校验并按完整Rubric等级映射分数。六维必须完整且唯一；assessed必须有等级、合法featureIds、同维度/等级的rubricRefs和逐字证据，unknown的level和计算分数均为null。模型不能直接给score；分值由已冻结Rubric映射。ProfileAssessment绑定任务、extraction、rubric版本/hash和输入hash，不用于替代岗位逐项verdict。
 
 ## 召回、MATCH 与预算
+
+analysis-v4修复本机验收发现的证据误判：语义MATCH只接收完整授权文档的脱敏blocks/sources及本批要求，不再将ParsedResume交给该模型步骤。原文证据不必先出现在结构化技能/项目/工作字段中；模型不得把抽取遗漏视为证据不可用。提示词明确met/partial/unmet/unknown的证据边界，单独技术自述不自动证明未写出的场景，没有反证不等于满足；理由仅解释原文支持和未覆盖内容，不推测内部字段关系。仍由模型判断语义，代码不按关键词把unknown强制改为met。
+
+该变化只影响显式新配置的promptVersion=analysis-v4。EXTRACT/PROFILE继续使用v3的证据编号协议与提示，缓存和节点产物仍按新promptVersion隔离；v1/v2/v3的请求形态与提示保持兼容。日期/年限等阈值仍由judgeThreshold读取ParsedResume与冻结asOfDate计算，评分/资格政策不变。所有编号还原、所有者/版本/逐字验证、预算和一次修复限制继续执行。新行为的自动化与真实模型复验结果以progress记录为准。
 
 RecallQuery由经验证ParsedResume的技能、职责和项目描述生成并脱敏，不读取其他简历或推断城市。只使用冻结corpus和recall/index配置；CandidateSet提交时再次核对真实输入绑定。恢复命中已有候选时只校验执行权并复用，不重新召回。索引未READY或向量失败按原S2.3显式策略失败/降级，降级写入汇总，不伪装正常全量召回。
 

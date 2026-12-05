@@ -1,6 +1,6 @@
 # 分析模型调用预算
 
-S2.4-T2的AnalysisModelCaller复用S2.2 ModelExecutor，供EXTRACT、PROFILE、MATCH节点调用；图与运行入口由T3及后续节点任务接入。没有真实模型调用记录，端到端T9仍延后。
+S2.4-T2的AnalysisModelCaller复用S2.2 ModelExecutor，供EXTRACT、PROFILE、MATCH节点调用；图与运行入口已接入。真实PackyAPI/百炼合成样本及后续提示词复验分别记录在progress；人工质量和实际费用仍待验收，预留账本不作为供应商账单。
 
 每次调用验证真实analysis输入、owner、modelConfigVersion及币种与当前ModelExecutor一致。运行总期限取现有ExecutionClaim.deadline，ModelExecutor再与单次操作期限取较早者；保留已有单请求超时、分类重试、jitter、最多一次修复及并发槽，不增加重试层。
 
