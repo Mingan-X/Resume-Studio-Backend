@@ -16,6 +16,7 @@ import {defaultScoringPolicy} from '../../src/modules/scoring/default-policy.js'
 import {budgetUsageSchema} from '../../src/contracts/tasks.js';
 import { ReportRepository } from '../../src/infrastructure/reports/report.repository.js';
 import { ReportService } from '../../src/modules/reports/report.service.js';
+import type { ScoreResult } from '../../src/contracts/scoring.js';
 
 export async function verifyReportApi(database:DatabaseService,databaseUrl:string,owner:string,reportId:string,taskId:string){
  let ownerId=owner;
@@ -25,6 +26,14 @@ export async function verifyReportApi(database:DatabaseService,databaseUrl:strin
  try{
   let base=await app.getUrl();const original=reportResponseSchema.parse(await(await fetch(`${base}/api/v1/reports/${reportId}`)).json());
   assert.equal(original.revision,1);assert.equal(original.content.taskId,taskId);assert.ok(original.content.ranking);
+  const originalRow=await database.client.analysisReport.findUniqueOrThrow({where:{id:reportId}});
+  assert.ok(!Object.hasOwn(original.content,'presentation'));
+  assert.equal(original.presentation.results.length,original.content.ranking.results.length);
+  for(const result of original.presentation.results){
+    const score:ScoreResult|undefined=original.content.ranking.results.find(item=>item.jobVersionId===result.jobVersionId);assert.ok(score);
+    assert.equal(result.totalText,score.total===null?null:score.total.toFixed(2));
+    assert.equal(result.recommendationRank,original.content.ranking.top10.includes(result.jobVersionId)?original.content.ranking.top10.indexOf(result.jobVersionId)+1:null);
+  }
   assert.doesNotMatch(JSON.stringify(original),/"ownerId"|"leaseOwner"|"fenceToken"|"inputSnapshot"|"storageKey"/);
   const events=await(await fetch(`${base}/api/v1/tasks/${taskId}/events`)).text();const ids=[...events.matchAll(/^id: (\d+)$/gm)].map(item=>Number(item[1]));
   assert.ok(ids.length>3);assert.deepEqual(ids,[...new Set(ids)].sort((a,b)=>a-b));
@@ -61,6 +70,7 @@ export async function verifyReportApi(database:DatabaseService,databaseUrl:strin
   const [a,b]=await Promise.all([send(input),send(input)]);assert.equal(a.status,201);assert.equal(b.status,201);
   const revision=reportResponseSchema.parse(await a.json());assert.deepEqual(await b.json(),revision);assert.equal(revision.revision,2);assert.equal(revision.sourceReportId,reportId);
   assert.deepEqual(reportResponseSchema.parse(await(await fetch(`${base}/api/v1/reports/${reportId}`)).json()),original);
+  assert.deepEqual(await database.client.analysisReport.findUniqueOrThrow({where:{id:reportId}}),originalRow);
   assert.deepEqual(budgetUsageSchema.parse((await database.client.analysisTask.findUniqueOrThrow({where:{id:taskId}})).budgetUsage),before);
   const conflict=await send({weights:input.weights.map(item=>({...item,weights:{...item.weights,dimensionWeights:defaultScoringPolicy.dimensionWeights}}))});assert.equal(conflict.status,409);await conflict.body?.cancel();
   const invalid=await send({weights:input.weights.map(item=>({...item,weights:{...item.weights,dimensionWeights:[]}}))},randomUUID());assert.equal(invalid.status,400);assert.match(JSON.stringify(await invalid.json()),/details.*weights/);

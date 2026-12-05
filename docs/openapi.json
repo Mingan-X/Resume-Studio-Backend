@@ -6118,6 +6118,88 @@
                         "sectionErrors"
                       ],
                       "additionalProperties": false
+                    },
+                    "presentation": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "jobVersionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "recommendationRank": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "totalText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                              },
+                              "coverageText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                              },
+                              "upperBoundText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                              },
+                              "contributions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "requirementId": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+                                    },
+                                    "contributionText": {
+                                      "type": "string",
+                                      "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                                    }
+                                  },
+                                  "required": [
+                                    "requirementId",
+                                    "contributionText"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "maxItems": 400
+                              }
+                            },
+                            "required": [
+                              "jobVersionId",
+                              "recommendationRank",
+                              "totalText",
+                              "coverageText",
+                              "upperBoundText",
+                              "contributions"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "results"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -6127,7 +6209,8 @@
                     "rootReportId",
                     "sourceReportId",
                     "createdAt",
-                    "content"
+                    "content",
+                    "presentation"
                   ],
                   "additionalProperties": false
                 }
@@ -9059,6 +9142,88 @@
                         "sectionErrors"
                       ],
                       "additionalProperties": false
+                    },
+                    "presentation": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "jobVersionId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "recommendationRank": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "totalText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                              },
+                              "coverageText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                              },
+                              "upperBoundText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                              },
+                              "contributions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "requirementId": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+                                    },
+                                    "contributionText": {
+                                      "type": "string",
+                                      "pattern": "^(?:100\\.00|(?:0|[1-9][0-9]?)\\.[0-9]{2})$"
+                                    }
+                                  },
+                                  "required": [
+                                    "requirementId",
+                                    "contributionText"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "maxItems": 400
+                              }
+                            },
+                            "required": [
+                              "jobVersionId",
+                              "recommendationRank",
+                              "totalText",
+                              "coverageText",
+                              "upperBoundText",
+                              "contributions"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "results"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -9068,7 +9233,8 @@
                     "rootReportId",
                     "sourceReportId",
                     "createdAt",
-                    "content"
+                    "content",
+                    "presentation"
                   ],
                   "additionalProperties": false
                 }
