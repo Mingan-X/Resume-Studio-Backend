@@ -1,5 +1,17 @@
 # S3.3-T6依赖漏洞与许可证审计
 
+## 2026-12-05定向修复
+
+维护者在本机验收后明确授权修复。后端将cross-spawn 7.0.6定向覆盖为7.1.1、minimatch 11.0.9覆盖为11.0.10；前端同时修复这两项及js-yaml 4.2.0→4.3.2，并将js-beautify 2.0.3的glob依赖定向覆盖到14.0.6、editorconfig 3.0.2的minimatch依赖定向覆盖到11.0.10。glob带入path-scurry 3.0.3；其余直接依赖保持原版本。
+
+选用精确覆盖而非批量升级直接依赖，是因为当前Vue测试工具和OpenAPI生成器的官方最新版本仍使用受影响范围；升级整个工具栈无法更小范围解决这些告警。两个跨主版本覆盖只限定已核对的父依赖，不把glob/minimatch对全仓任意版本做替换。维护成本是保留覆盖及相应兼容性回归，上游吸收修复后应重新评估。
+
+官方registry元数据固定在[版本核对](research/security-dependencies-2026-12-05.json)。cross-spawn 7.1.1要求Node>=8，minimatch 11.0.10要求20或>=22，glob 14.0.6及path-scurry 3.0.3要求18/20/>=22，均兼容本项目Node24.22.3；js-yaml没有声明engines。上述包没有peer约束、未标deprecated；cross-spawn/js-yaml为MIT，minimatch/glob/path-scurry为BlueOak-1.0.0。核对了对应官方发布包的README；网络读取GitHub raw失败后使用registry发布包文档，没有以第三方摘要代替。
+
+前端实际调用依赖glob的globSync/hasMagic，以及editorconfig内部的Minimatch/escape。专项用带空格、花括号、方括号和井号的目录验证glob列表/ignore、EditorConfig同步/异步匹配、HTML格式化和js-beautify CLI按配置修改合成文件，全部通过。首次辅助脚本把inline span预期成块级格式，显式配置inline=[]后通过；没有修改已有产品测试。
+
+两仓库锁文件均由pnpm生成，随后冻结安装通过，保留engine-strict和strict-peer-dependencies。两仓库重新`pnpm audit --json`均退出0、所有等级0；该结果只表示本次registry已知npm公告，不能覆盖目标镜像OS漏洞、未公开问题或模型质量。完整回归以progress中的本轮收尾记录为准，不能单凭安装和audit零告警宣布阶段完成。
+
 ## 2026-12-05本机验收复核：未通过
 
 在后端提交`ab7054c`、前端提交`d5fbaea`的既有锁文件上重新执行`pnpm audit --json`。后端退出1，登记1 critical、2 high、0 moderate、1 low；前端退出1，登记1 critical、5 high、4 moderate、1 low。计数为各仓库的公告登记数，两个仓库包含重复公告，不能相加作为不同漏洞总数。2026-11-28的零告警只代表当时的结果。
