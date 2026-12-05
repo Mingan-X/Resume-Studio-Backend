@@ -3,7 +3,11 @@ import { redactContactText } from '../models/privacy.js';
 import { preparedEvidenceBlocks } from '../models/evidence-input.js';
 export { preparedEvidenceInstructions } from '../models/evidence-input.js';
 
-export const supportedAnalysisPromptVersions: readonly string[] = ['analysis-v1', 'analysis-v2', 'analysis-v3'];
+export const supportedAnalysisPromptVersions: readonly string[] = ['analysis-v1', 'analysis-v2', 'analysis-v3', 'analysis-v4'];
+
+export function usesEvidenceSelection(promptVersion: string): boolean {
+  return promptVersion === 'analysis-v3' || promptVersion === 'analysis-v4';
+}
 
 export function analysisEvidenceBlocks(document: ExtractedDocument, promptVersion: string): {
   blockId: string; text: string; sourceRefs?: EvidenceRef[];

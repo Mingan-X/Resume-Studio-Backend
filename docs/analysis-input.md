@@ -16,7 +16,7 @@ budget冻结maxAttempts/maxModelCalls/maxTokens/maxCostMicros/currency/maxDurati
 
 ## 事务与幂等
 
-新配置可显式选择 promptVersion=analysis-v3，由模型选择证据编号，代码还原原文引用，详见[分析流程](analysis-workflow.md)。analysis-v1/v2 继续按原版本执行。选择新提示词时使用新的 configurationVersion；历史快照与已有任务按其冻结版本执行。
+新配置可显式选择 promptVersion=analysis-v4，语义匹配直接使用完整原文证据目录，避免把结构化抽取遗漏当作无证据；证据编号仍由代码还原与严格校验，详见[分析流程](analysis-workflow.md)。analysis-v1/v2/v3继续按原版本执行。选择新提示词时使用新的configurationVersion；历史快照与已有任务按其冻结版本执行，不改历史报告。
 
 真实请求hash包含任务类型、kind、可信owner和规范化请求正文；服务器生成的配置与内容hash保存在不可变snapshot。先检查(owner,key)原任务再加载当前配置，故重放不会偷偷升级配置或重建任务；同key不同输入409。真实/合成任务共用幂等作用域，不能互相冒充。
 

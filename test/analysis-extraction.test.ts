@@ -92,7 +92,7 @@ await test('v2 prepared evidence retains exact UTF-16 offsets and excludes redac
 });
 
 await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and rejecting forged refs', async () => {
-  for (const promptVersion of ['analysis-v1', 'analysis-v2', 'analysis-v3']) {
+  for (const promptVersion of ['analysis-v1', 'analysis-v2', 'analysis-v3', 'analysis-v4']) {
     const { claim, document, parsed } = sample();
     claim.snapshot.promptVersion = promptVersion;
     let calls = 0, writes = 0, forged = false;
@@ -108,7 +108,7 @@ await test('EXTRACT routes v2 prepared evidence while keeping legacy inputs and 
           assert.equal(data.blocks[0]!.sourceRefs, undefined);
           return { output: parsed, usage: null };
         }
-        if (promptVersion === 'analysis-v3') {
+        if (promptVersion === 'analysis-v3' || promptVersion === 'analysis-v4') {
           return {output:{...parsed,skills:[{name:'TypeScript',context:null,sourceRefIds:[forged?'source-9-9':'source-0-0']}]},usage:null};
         }
         const ref = data.blocks[0]!.sourceRefs![0]!;

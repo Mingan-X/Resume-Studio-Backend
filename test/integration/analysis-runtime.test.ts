@@ -68,7 +68,7 @@ await test('S2.4 real analysis graph commits success/partial/failure, freezes ca
   for (const large of [false, true]) await t.test(large ? '420 requirements allocate 400 once and retain 20 explicit budget rows' : 'unknown is valid success; failures/degradation/cancellation never become fabricated success', async () => {
     const ownerId = randomUUID(); owners.push(ownerId); save();
     const configuration = settings();
-    configuration.promptVersion = large ? 'analysis-v1' : 'analysis-v3';
+    configuration.promptVersion = large ? 'analysis-v1' : 'analysis-v4';
     const seeded = await seedRealAnalysis(database, ownerId, { settings: configuration, jobCount: large ? 2 : 1, requirementCount: large ? 210 : 3, allowSynthetic: true });
     threads.add(seeded.taskId); const spec = indexCollectionSchema.parse({ ...seeded.settings.indexTarget, ownerId }); specs.push(spec); save();
     await vector.ensure(spec, { signal: AbortSignal.timeout(15000), deadline: Date.now() + 15000 }); confirmed.add(indexCollectionName(spec)); save();
@@ -99,6 +99,7 @@ await test('S2.4 real analysis graph commits success/partial/failure, freezes ca
       assert.ok(request.schema === matchModelOutputSchema || request.schema === matchSelectionSchema); activeMatches++; peakMatches = Math.max(peakMatches, activeMatches);
       try {
         const data = z.object({ requirements: z.array(z.object({ requirementId: z.string() })) }).parse(JSON.parse(String(request.messages[1]!.content)) as unknown);
+        if (!large) assert.equal(Object.hasOwn(JSON.parse(String(request.messages[1]!.content)), 'parsed'), false);
         return { output: mode === 'all-failed' ? { judgments: [] } : { judgments: data.requirements.map(item => ({ requirementId: item.requirementId,
           verdict: 'met', ...(request.schema === matchSelectionSchema?{evidenceRefIds:['source-0-0']}:{evidenceRefs:[ref]}), reason: '测试合成判断，不代表模型质量' })) }, usage: null };
       } finally { activeMatches--; }
