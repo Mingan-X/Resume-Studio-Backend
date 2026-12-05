@@ -13,13 +13,14 @@ import { matchPlanSchema, requirementExecutionSchema } from '../../contracts/mat
 import { jobVersionResponseSchema } from '../../contracts/job-api.js';
 import { rankingResultSchema } from '../../contracts/scoring.js';
 import { requestHash } from '../../modules/tasks/request-hash.js';
+import { reportPresentation } from '../../modules/reports/presentation.js';
 
 export function reportResponse(row:{id:string;taskId:string;revision:number;rootReportId:string;sourceReportId:string|null;createdAt:Date;content:unknown;contentHash:string}) {
   const content=reportContentSchema.parse(row.content); if(requestHash(content)!==row.contentHash)throw new Error('REPORT_HASH_INVALID');
-  return reportResponseSchema.parse({id:row.id,taskId:row.taskId,revision:row.revision,rootReportId:row.rootReportId,sourceReportId:row.sourceReportId,createdAt:row.createdAt.toISOString(),content});
+  return reportResponseSchema.parse({id:row.id,taskId:row.taskId,revision:row.revision,rootReportId:row.rootReportId,sourceReportId:row.sourceReportId,createdAt:row.createdAt.toISOString(),content,presentation:reportPresentation(content.ranking)});
 }
 export function reportSummary(row:Parameters<typeof reportResponse>[0]) {
-  const {content,...metadata}=reportResponse(row);
+  const {content,presentation,...metadata}=reportResponse(row);void presentation;
   return reportSummarySchema.parse({...metadata,status:content.status,resumeVersionId:content.input.resumeVersionId,topCount:content.ranking?.top10.length??0,warnings:content.warnings});
 }
 export async function insertFinalReport(tx:Prisma.TransactionClient,claim:ExecutionClaim,rawSummary:unknown) {

@@ -1,5 +1,7 @@
 # 接口契约规范
 
+2026-12-05 S3.1-T3响应增量：ReportResponse增加presentation.results，逐岗位提供最终推荐名次及两位小数展示文本，类型以src/contracts/reports.ts为准。该字段只投影已保存ranking，不属于不可变content，不修改旧报告hash；先部署新后端、再部署消费新增字段的前端。旧前端继续忽略额外字段。
+
 本文定义前后端之间所有HTTP接口共同遵守的约定。已实现的具体接口见[HTTP API](api.md)；接口分期见[开发计划](development-roadmap.md)。前端如何使用这些约定见[前端API对接文档](https://github.com/Mingan-X/Resume-Studio-Frontend/blob/main/docs/api-integration.md)。
 
 每条约定标注状态：**已实现** 表示当前代码与测试已覆盖；**规划** 表示后续阶段必须按此实现，目前不存在。

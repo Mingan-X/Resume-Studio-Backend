@@ -7,6 +7,7 @@ import { requirementExecutionSchema } from './matching.js';
 import { rankingResultSchema, scoreSetSchema } from './scoring.js';
 import { realAnalysisInputSchema,taskFailureCodeSchema } from './tasks.js';
 import { recallResultSchema } from './recall.js';
+import { stableIdSchema } from './jobs.js';
 
 export const reportInputSchema = z.object({ resumeVersionId: z.uuid(), asOfDate: z.iso.date(),
   jobCorpusVersionId: z.string(), rubricVersion: z.string(), scoringVersion: z.string(),
@@ -31,7 +32,13 @@ export const reportContentSchema = z.object({ schemaVersion: z.literal(1), taskI
     || value.requirementCoverage.planned !== value.executions.length) ctx.addIssue({ code:'custom', message:'报告版本或覆盖率不一致' });
 });
 const reportMetadataSchema=z.object({ id: z.uuid(), taskId: z.uuid(), revision: z.int().positive(), rootReportId: z.uuid(), sourceReportId: z.uuid().nullable(),createdAt:z.iso.datetime() }).strict();
-export const reportResponseSchema = reportMetadataSchema.extend({content:reportContentSchema}).strict().refine(value => value.content.taskId === value.taskId);
+const scoreTextSchema = z.string().regex(/^(?:100\.00|(?:0|[1-9][0-9]?)\.[0-9]{2})$/);
+export const reportPresentationSchema = z.object({ results: z.array(z.object({
+  jobVersionId: z.uuid(), recommendationRank: z.int().min(1).max(10).nullable(),
+  totalText: scoreTextSchema.nullable(), coverageText: scoreTextSchema.nullable(), upperBoundText: scoreTextSchema.nullable(),
+  contributions: z.array(z.object({ requirementId: stableIdSchema, contributionText: scoreTextSchema }).strict()).max(400),
+}).strict()).max(20) }).strict();
+export const reportResponseSchema = reportMetadataSchema.extend({content:reportContentSchema,presentation:reportPresentationSchema}).strict().refine(value => value.content.taskId === value.taskId);
 export const reportSummarySchema = reportMetadataSchema.extend({ status: z.enum(['SUCCEEDED','PARTIAL']), resumeVersionId:z.uuid(),
   topCount:z.int().min(0).max(10), warnings:reportWarningsSchema });
 export const pageQuerySchema = z.object({ limit:z.coerce.number().int().min(1).max(100).default(20), cursor:z.string().min(1).max(512).optional() }).strict();

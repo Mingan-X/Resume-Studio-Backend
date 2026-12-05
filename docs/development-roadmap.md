@@ -334,6 +334,8 @@ S2.1使用文件与PostgreSQL，不因本阶段额外调用Qdrant。完整回归
 
 ### S3.1 任务拆分：报告与进度API
 
+2026-12-05本机验收补齐S3.1-T3已有展示要求：ReportResponse新增presentation，包含推荐名次与总分/coverage/upperBound/贡献的两位小数文本。只派生已验证快照，名次按持久top10顺序，null保留；不改变content及hash、不重新评分。后端契约先验证合并，再由F2.4-T5消费生成类型。
+
 | 任务 | 目标 | 依赖 | 产出 | 验收 | 检查 |
 |---|---|---|---|---|---|
 | S3.1-T1 | 报告快照模型 | S2.5 | AnalysisReport：revision、sourceReportId、输入快照、结构化简历引用、CandidateSet、ProfileAssessment、全部计划要求及执行状态、rubricVersion、scoringPolicyVersion、ScoreResult与权重快照、candidateCoverage、warnings；finalize唯一操作键 | 报告提交后不可修改；未完成要求保留状态与原因，不伪造判断；派生报告关联原报告且不覆盖原报告 | 迁移检查；基础检查 |

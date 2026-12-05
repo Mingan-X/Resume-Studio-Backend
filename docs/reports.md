@@ -12,6 +12,8 @@ SUCCEEDED/PARTIAL新任务须已提交报告；FAILED保留诊断产物但没有
 
 ## 报告HTTP
 
+详情和重算的ReportResponse增加独立presentation.results，按jobVersionId关联结果：recommendationRank由保存的top10顺序给出，未推荐为null；totalText、coverageText、upperBoundText及contributionText只将已有两位小数数值格式化为文本。原数值null仍为null。presentation不写入content，不修改原报告hash；旧报告查询也通过相同投影返回，前端无需自行编号或补零。
+
 | 方法与路径 | 请求与结果 |
 |---|---|
 | GET /api/v1/reports | limit默认20/最大100、opaque cursor；createdAt/id降序，概要与nextCursor |
