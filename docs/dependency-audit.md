@@ -1,5 +1,25 @@
 # S3.3-T6依赖漏洞与许可证审计
 
+## 2026-12-05本机验收复核：未通过
+
+在后端提交`ab7054c`、前端提交`d5fbaea`的既有锁文件上重新执行`pnpm audit --json`。后端退出1，登记1 critical、2 high、0 moderate、1 low；前端退出1，登记1 critical、5 high、4 moderate、1 low。计数为各仓库的公告登记数，两个仓库包含重复公告，不能相加作为不同漏洞总数。2026-11-28的零告警只代表当时的结果。
+
+| 已安装版本 | 仓库及来源 | 本次登记 | 公告修复线 |
+|---|---|---|---|
+| cross-spawn 7.0.6 | 后端ESLint、Prisma开发工具；前端ESLint、OpenAPI生成工具 | 1 critical、2 high，Windows命令/参数注入 | 7.1.1覆盖本次三项公告 |
+| minimatch 11.0.9 | 两仓库ESLint/TypeScript ESLint链路 | 各1 low，缓存键处理问题 | 11.0.10 |
+| js-yaml 4.2.0 | 前端OpenAPI生成工具的引用解析器 | 3 high，特制YAML的CPU消耗 | 4.3.2覆盖本次三项公告 |
+| minimatch 10.2.6 | 前端Vue测试工具的格式化/文件匹配链路 | 2 moderate，模式放大及转义问题 | 公告给出11.0.1、11.0.8；跨主版本须评估兼容性 |
+| glob 13.0.7 | 前端Vue测试工具的js-beautify链路 | 2 moderate，ignore模式资源限制与路径处理 | 14.0.6；跨主版本须评估兼容性 |
+
+cross-spawn公告为GHSA-ghv9-86vm-4v8m、GHSA-m6qr-m48x-3xhh、GHSA-w3gc-668g-rf8f，已通过GitHub官方Advisories API复核级别、影响范围和修复线；该组公告分别于2026-12-01、2026-12-04（UTC）发布。js-yaml的GHSA-2883-xcg3-v3hh同样复核了4.3.2修复线。其余完整公告与依赖路径保存在本地忽略目录`data/acceptance-20261205`的两份audit日志及`advisory-provenance.json`中。
+
+本次确认了受影响包存在，未实施利用，也未证明HTTP接口可触发这些问题。相关路径主要属于开发/生成/测试工具；后端Dockerfile目前将完整安装目录复制到运行镜像，不能仅凭devDependencies标签排除分发影响。前端生产静态产物检查与npm依赖审计是不同检查，前者通过不消除后者的告警。
+
+本轮依赖声明和锁文件未改动。S3.3-T6保持未通过：后续须核对修复版本的官方元数据、engines/peers和兼容性，定向调整依赖、同步锁文件、冻结安装并重新执行受影响回归；或者由维护者记录明确的风险接受理由。本次没有接受未修复高危/critical，也未运行audit fix批量升级。许可证清单沿用下文2026-11-28记录，未作为本轮重新盘点的结果。
+
+## 2026-11-28历史审计范围
+
 2026-11-28以提交锁文件和本机pnpm12.23.0为输入，执行`pnpm audit --json`与`pnpm licenses list --json`。前者查询当前registry公告，后者盘点已安装包；没有使用忽略列表或audit fix批量升级。原始带本机路径的报告只保存在data/s33-audit.json、data/s33-licenses.json。
 
 ## 漏洞与处置
