@@ -126,7 +126,7 @@ S2.1规划在上传请求内同步解析并持久化文本；PARSE按可信owner
 
 ### 4.2 另一个工作流：JD入库/索引
 
-S2.2实现草稿/要求编辑、确认与同事务PUBLISHED+JobIndexTask+当前目标+Outbox，以及本地HTTP列表/详情/发布/建议。JD抽取是请求内有界ModelPort调用，只返回经Schema/逐字引用校验的待确认建议，不写回草稿；未配置模型明确503。ChatOpenAI兼容适配器只完成HTTP桩验证，真实中转调用按统一验收延后。正式rubric-v1已导入、保持AI_DRAFT/PENDING_REVIEW。S2.3已加入真实索引处理器，默认合成消费者仍不能完成真实索引或标READY；真实百炼调用仍延后。
+S2.2实现草稿/要求编辑、确认与同事务PUBLISHED+JobIndexTask+当前目标+Outbox，以及本地HTTP列表/详情/发布/建议。JD抽取是请求内有界ModelPort调用，只返回经Schema/逐字引用校验的待确认建议，不写回草稿；未配置模型明确503。ChatOpenAI兼容适配器已有HTTP桩和PackyAPI真实合成样本验证，jd-extract-v2由后端将模型选择的证据编号还原为原文引用。正式rubric-v1已导入、保持AI_DRAFT/PENDING_REVIEW。S2.3已加入真实索引处理器，百炼已有真实合成岗位索引记录；默认合成消费者仍不能完成真实索引或标READY。人工质量和完整评测语料验证仍待验收，逐次结果见progress。
 
 S2.2已接入[岗位/Rubric契约与持久化边界](jd-rubric.md)：JD证据复用引用校验，JobVersion发布内容及要求由数据库约束禁止原地修改；真实索引快照通过独立版本外键与旧合成任务兼容。S2.3已将下述链路接到Qdrant及原子READY，工程测试使用合成embedding，百炼真实调用仍延后，完整运行证据见[进度](progress.md)。
 

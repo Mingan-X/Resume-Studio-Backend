@@ -12,7 +12,9 @@ Resume-Studio/
 
 ## 当前状态
 
-**已完成 S1.1–S1.4；S2.1–S3.3的可执行开发部分完成，待统一验收。报告、查询/重算revision、SSE、账号会话、所有权与保留/删除执行器已接线；S3.3增加评测准备、故障与恢复实验、依赖审计及发布配置。PackyAPI/百炼已通过合成样本真实链路，人工质量和目标部署仍延后，逐次验证以progress为准，不将本地装配视为公网部署验收。**
+**已完成 S1.1–S1.4；S2.1–S3.4的可执行开发部分完成，待统一验收。报告、查询/重算revision、SSE、账号会话、所有权与保留/删除执行器已接线；S3.3增加评测准备、故障与恢复实验、依赖审计及发布配置，S3.4完成运行角色与业务目录整理。PackyAPI/百炼已通过合成样本真实链路，人工质量和目标部署仍待验收，逐次验证以progress为准，不将本地装配视为公网部署验收。**
+
+2026-12-05本机验收：工程回归通过，但依赖安全告警和真实匹配证据误判尚未处置，总体验收未通过。检查矩阵、缺陷证据与剩余门禁见[本机验收记录](docs/acceptance-2026-12-05.md)。
 
 S1.3 附已知环境限制L1：本机项目与Docker数据位于机械硬盘，构建后首次运行 `pnpm test` 时API启动用例可能超过8秒而失败。S1.4 附已知环境限制L2：默认Docker Qdrant创建集合曾超过5秒；2026-11-27维护者授权适当放宽Qdrant请求，先改为10秒，S2.4实测11.93秒后调整为15秒，操作/任务原总期限不变。新上限下通过不代表旧5秒性能目标已达成，两项限制仍在目标环境复核。逐次失败、修复与检查结果见[开发进度](docs/progress.md)。基础/集成测试入口均串行，不放宽原行为断言。
 
@@ -63,7 +65,7 @@ PDF/DOCX 文本解析 → 六维画像 → 结构化技能关键词与 Dense Vec
 |---|---|---|
 | 服务与校验 | Node.js 24.22.3、TypeScript 6.0.3、NestJS 12.6.0、Zod 4.6.7；报告/会话/生命周期HTTP与同源OpenAPI | 目标环境TLS与公开部署验收 |
 | 数据与消息 | PostgreSQL 16.15、Prisma 7.10.1、RabbitMQ 4.4.0、Qdrant 1.20.2；事务Outbox、发布/消费/重试、对账、确定性评分/报告与Checkpoint隔离 | 目标环境恢复与容量验收 |
-| AI 工作流与观测 | LangGraph 1.7.5、LangChain core 1.5.1、PostgreSQL Checkpointer 1.1.4、Langfuse SDK 6.1.1/本地服务4.84.0、OTel 2.x、业务分析图（假模型工程验证）、ChatOpenAI 1.8.5（本地HTTP桩验证） | 真实模型验证 |
+| AI 工作流与观测 | LangGraph 1.7.5、LangChain core 1.5.1、PostgreSQL Checkpointer 1.1.4、Langfuse SDK 6.1.1/本地服务4.84.0、OTel 2.x、业务分析图、ChatOpenAI 1.8.5；工程回归及PackyAPI/百炼合成样本真实链路 | 人工质量评测、大样本稳定性与真实费用验收 |
 | 工程工具 | pnpm 12.x、ESLint、Node test runner、Docker Compose | — |
 
 具体依赖以 package.json 和 pnpm-lock.yaml 为准；候选组合及兼容性边界见[依赖说明](docs/dependency-compatibility.md)。
