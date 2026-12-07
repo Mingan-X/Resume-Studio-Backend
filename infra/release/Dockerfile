@@ -22,6 +22,11 @@ RUN INFRA_TEST_SCOPE=resume-studio-s12-test DATABASE_URL=postgresql://resume_stu
 FROM ${NODE_IMAGE}
 WORKDIR /app
 ENV NODE_ENV=production
+# Runtime does not install packages. Remove the base image's unused npm/yarn
+# dependency trees and apply Debian security updates before copying the app.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /opt/yarn-* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app /app
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose

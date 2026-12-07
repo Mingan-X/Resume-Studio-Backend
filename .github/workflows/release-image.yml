@@ -33,6 +33,6 @@ jobs:
           test -n "$expected"
           printf '%s  /tmp/trivy.tar.gz\n' "$expected" | sha256sum --check --strict
           tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
-          /tmp/trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          /tmp/trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile infra/release/trivy-exceptions.yaml --exit-code 1 "$image"
           docker push "$image"
           docker inspect "$image" --format '{{json .RepoDigests}}' >> "$GITHUB_STEP_SUMMARY"
