@@ -2012,3 +2012,9 @@ pnpm元数据调整后的安装验证：
 - 用户分别确认模型输入预留20000→30000与Embedding预留1000→2000/maxTokens2000→4000，其他费用/任务上限不变；新模型/分析配置版本生效，不修改已有任务或索引。最终6岗位36要求33.1秒SUCCEEDED，14条SSE，7条trace可读，幂等与报告重算通过。原PARTIAL/FAILED任务保留。
 - 真实浏览器登录/简历/报告通过；前端回退演练、Worker正常停机恢复、API/代理重启持久化通过；systemd enabled/active。部署管理临时容器删除，GHCR登出，知识库健康200。
 - 语义质量未验收：本次六维全部unknown，Rubric仍PENDING_REVIEW；未整机断电/长期压力/后端跨版本回滚。Compose漏洞临时例外到2027-01-06，镜像实际5.8.0，已调查最新5.8.1同样受影响。完整证据、限制与运维入口见server-deployment-2026-12-07.md和infra/release/README.md。稳定分支未合并。
+
+## 2026-12-07 收尾CI发现解析退出第二时序窗口
+
+- 仅文档提交触发的47767234042镜像回归159/160，损坏PDF仍偶发PARSER_RESOURCE_MONITOR_FAILED；原Z状态检查不覆盖Linux释放mm早于State变Z的窗口。
+- 增加仅一次25ms有界复核，已退出等待close，活进程RSS仍不可读则失败关闭，内存/任务超时与正常结果规则不变。本机typecheck、lint、8项PDF/DOCX/隔离/内存专项通过，目标隔离镜像重复验证待完成。原失败保留。
+- 发布镜像workflow新增纯Markdown/docs路径忽略，文档交接不再生成无业务变化的新镜像；普通CI照常检查。
