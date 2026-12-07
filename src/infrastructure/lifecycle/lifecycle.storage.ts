@@ -8,10 +8,12 @@ import {createCheckpointStore} from '../checkpoint/store.js';
 import {ownedPostgres} from '../checkpoint/ownership.js';
 import {assertObservabilityOwnership} from '../observability/ownership.js';
 import type {DatabaseService} from '../database/database.service.js';
+import type {LangfuseConnection} from '../observability/config.js';
+import {assertLangfuseProject} from '../observability/project.js';
 
 export class LifecycleStorage implements DeletionStorage{
  constructor(private readonly files:LocalStorage,private readonly vectors:JobIndexVector,private readonly checkpoint:CheckpointConfig,
-  private readonly traces:{baseUrl:string;publicKey:string;secretKey:string},private readonly database?:DatabaseService){}
+  private readonly traces:LangfuseConnection,private readonly database?:DatabaseService){}
  async erase(resource:DeletionResource,signal:AbortSignal,deadline:number){
   signal.throwIfAborted();if(Date.now()>=deadline)throw new Error('DELETION_DEADLINE');
   if(resource.kind==='FILE'){await this.files.eraseOwned(resource.storageKey,resource.sha256,resource.size,signal);return;}
@@ -21,15 +23,15 @@ export class LifecycleStorage implements DeletionStorage{
    try{await session.saver.deleteThread(resource.threadId);if(await session.saver.getTuple({configurable:{thread_id:resource.threadId}}))throw new Error('CHECKPOINT_DELETE_PENDING');}
    finally{await session.close();}return;
   }
-  await assertObservabilityOwnership(false,signal);signal.throwIfAborted();
+  if(this.traces.deployment !== 'shared') await assertObservabilityOwnership(false,signal);
+  signal.throwIfAborted();
+  const remaining=deadline-Date.now();if(remaining<=0)throw new Error('DELETION_DEADLINE');
+  await assertLangfuseProject(this.traces,AbortSignal.any([signal,AbortSignal.timeout(Math.min(10000,remaining))]));
   const headers={Authorization:`Basic ${Buffer.from(`${this.traces.publicKey}:${this.traces.secretKey}`).toString('base64')}`};
   const request=async(path:string,method='GET')=>{
    const remaining=deadline-Date.now();if(remaining<=0)throw new Error('DELETION_DEADLINE');
    return fetch(new URL(path,this.traces.baseUrl),{method,headers,redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(Math.min(10000,remaining))])});
   };
-  const projects=await request('/api/public/projects');if(!projects.ok)throw new Error('TRACE_UNAVAILABLE');
-  const list=z.object({data:z.array(z.object({id:z.string()}))}).parse(await projects.json());
-  if(list.data.length!==1||list.data[0]?.id!=='resume-studio-diagnostics')throw new Error('TRACE_PROJECT_MISMATCH');
   if(!this.database)throw new Error('TRACE_REGISTRY_REQUIRED');
   const registered=await this.database.client.resourceTrace.findUniqueOrThrow({where:{traceId:resource.traceId}});
   const observations=`/api/public/v2/observations?traceId=${resource.traceId}&fields=core&limit=1`;

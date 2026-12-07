@@ -43,7 +43,7 @@ await test('local Langfuse persists correlated callback/manual spans with no raw
   const projects = await request('projects', `${config.baseUrl}/api/public/projects`);
   assert.equal(projects.status, 200);
   const projectList = z.object({ data: z.array(z.object({ id: z.string() })) }).parse(await projects.json());
-  assert.deepEqual(projectList.data.map(project => project.id), ['resume-studio-diagnostics']);
+  assert.deepEqual(projectList.data.map(project => project.id), [config.projectId ?? 'resume-studio-diagnostics']);
   const module = await Test.createTestingModule({ imports: [ObservabilityModule.register(config)] }).compile();
   await module.init();
   const service = module.get(ObservabilityService);
