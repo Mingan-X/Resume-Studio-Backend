@@ -7,6 +7,33 @@ import { indexCollectionSchema } from '../src/contracts/job-index.js';
 import { indexCollectionName } from '../src/modules/recall/job-chunks.js';
 import { JobIndexVector } from '../src/infrastructure/vector/job-index.vector.js';
 import { isRetryable } from '../src/infrastructure/consumer/failure.js';
+import { QDRANT_REQUEST_TIMEOUT_MS } from '../src/infrastructure/vector/request-budget.js';
+
+await test('Qdrant timeout classification follows the limiting budget even before the wall clock ticks', async t => {
+  const spec = indexCollectionSchema.parse({ schemaVersion: 1, project: 'resume-studio', kind: 'job-index', ownerId: randomUUID(),
+    embeddingVersion: 'fixture-v1', indexVersion: 'fixture-v1', dimensions: 8, provenance: 'synthetic',
+    chunkerVersion: 'jd-chunks-v1', componentVersion: 'job-index-v1' });
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  let timer = new AbortController(), requestedTimeout = 0, requests = 0;
+  t.mock.method(AbortSignal, 'timeout', (milliseconds: number) => {
+    requestedTimeout = milliseconds;
+    timer = new AbortController();
+    return timer.signal;
+  });
+  t.mock.method(globalThis, 'fetch', () => {
+    requests++;
+    timer.abort(new DOMException('Timeout', 'TimeoutError'));
+    return Promise.reject(timer.signal.reason);
+  });
+  const vector = new JobIndexVector({ url: 'http://127.0.0.1:56333', apiKey: 'fixture-only' }, () => Promise.resolve());
+  for (const [budget, code] of [[40, 'DEADLINE_EXCEEDED'], [QDRANT_REQUEST_TIMEOUT_MS, 'DEADLINE_EXCEEDED'],
+    [QDRANT_REQUEST_TIMEOUT_MS + 1000, 'UPSTREAM_TIMEOUT']] as const) {
+    await assert.rejects(vector.verify(spec, { signal: new AbortController().signal, deadline: now + budget }), { message: code });
+    assert.equal(requestedTimeout, Math.min(budget, QDRANT_REQUEST_TIMEOUT_MS));
+  }
+  assert.equal(requests, 3);
+});
 
 await test('authorized Qdrant budget accepts responses beyond the former five- and ten-second ceilings', async t => {
   const spec = indexCollectionSchema.parse({ schemaVersion: 1, project: 'resume-studio', kind: 'job-index', ownerId: randomUUID(),
