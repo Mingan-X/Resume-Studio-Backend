@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import subprocess
 import time
 import urllib.request
 from pathlib import Path
+from uuid import uuid4
 
 ROOT = Path('/opt/resume-studio')
 SERVICES = ['ownership-reader', 'api', 'analysis-worker', 'index-worker', 'publisher',
@@ -101,6 +103,23 @@ def start(release):
     command(compose(release)+['up','-d',*SERVICES])
     health(release)
 
+def cleanup_images():
+    # Activation is already committed. Cleanup must not trigger a rollback.
+    try:
+        spec=importlib.util.spec_from_file_location('release_image_retention',ROOT/'image_retention.py')
+        retention=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(retention)
+        report=retention.prune(ROOT,apply=True)
+        atomic(ROOT/'image-retention.json',json.dumps(report,indent=2))
+        evidence=ROOT/'evidence/image-retention'
+        evidence.mkdir(parents=True,exist_ok=True)
+        atomic(evidence/(str(time.time_ns())+'-'+uuid4().hex+'.json'),json.dumps(report,indent=2))
+        print(f"Image cleanup: {len(report['removed'])} removed; {len(report['failed'])} failed; {len(report['skipped'])} skipped")
+        if report['failed']:
+            print('::warning::Some old project images could not be removed; release remains active.')
+    except Exception as error:
+        print('::warning::Image cleanup skipped ('+type(error).__name__+'); release remains active.')
+
 def activate(release):
     current=ROOT/'release.json'
     old=json.loads(current.read_text()) if current.exists() else None
@@ -108,6 +127,7 @@ def activate(release):
     if old==release:
         health(release)
         print('Requested release already active and healthy')
+        cleanup_images()
         return
     try:
         start(release)
@@ -117,6 +137,7 @@ def activate(release):
     if old:atomic(ROOT/'previous-release.json',json.dumps(old,indent=2))
     atomic(current,json.dumps(release,indent=2))
     print('Release active; business data and migrations preserved')
+    cleanup_images()
 
 def main():
     parser=argparse.ArgumentParser()

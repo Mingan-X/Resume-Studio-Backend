@@ -6,6 +6,8 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from contextlib import nullcontext
+from types import SimpleNamespace
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[2]
@@ -127,10 +129,12 @@ class ReleaseTests(unittest.TestCase):
         new = {**old, 'frontend': 'c'*40}
         (self.root/'release.json').write_text(json.dumps(old))
         with patch.object(manage, 'ROOT', self.root), patch.object(manage, 'validate'), \
-             patch.object(manage, 'start', side_effect=[RuntimeError('health failed'), None]) as start:
+             patch.object(manage, 'start', side_effect=[RuntimeError('health failed'), None]) as start, \
+             patch.object(manage, 'cleanup_images') as cleanup:
             with self.assertRaises(RuntimeError):
                 manage.activate(new)
             self.assertEqual([call.args[0] for call in start.call_args_list], [new, old])
+            cleanup.assert_not_called()
         self.assertEqual(json.loads((self.root/'release.json').read_text()), old)
         self.assertFalse((self.root/'previous-release.json').exists())
 
@@ -139,13 +143,47 @@ class ReleaseTests(unittest.TestCase):
         new = {**old, 'frontend': 'c'*40}
         (self.root/'release.json').write_text(json.dumps(old))
         with patch.object(manage, 'ROOT', self.root), patch.object(manage, 'validate'), \
-             patch.object(manage, 'start') as start, patch.object(manage, 'health') as health:
+             patch.object(manage, 'start') as start, patch.object(manage, 'health') as health, \
+             patch.object(manage, 'cleanup_images') as cleanup:
             manage.activate(new)
             manage.activate(new)
             self.assertEqual(start.call_count, 1)
             health.assert_called_once_with(new)
+            self.assertEqual(cleanup.call_count, 2)
         self.assertEqual(json.loads((self.root/'release.json').read_text()), new)
         self.assertEqual(json.loads((self.root/'previous-release.json').read_text()), old)
+
+    def test_cleanup_failure_cannot_change_committed_release(self):
+        old = {'backend':'a'*40,'frontend':'b'*40,'image':'old'}
+        new = {**old,'frontend':'c'*40}
+        (self.root/'release.json').write_text(json.dumps(old))
+        (self.root/'image_retention.py').write_text('def prune(*args, **kwargs):\n    raise RuntimeError("unavailable")\n')
+        with patch.object(manage, 'ROOT', self.root), patch.object(manage, 'validate'), \
+             patch.object(manage, 'start') as start, patch('builtins.print') as output:
+            manage.activate(new)
+        self.assertEqual(start.call_count, 1)
+        self.assertEqual(json.loads((self.root/'release.json').read_text()), new)
+        self.assertEqual(json.loads((self.root/'previous-release.json').read_text()), old)
+        self.assertTrue(any('cleanup skipped' in str(call) for call in output.call_args_list))
+
+    def test_backend_staging_identity_is_saved_before_pull_without_credentials(self):
+        old = {'backend':'a'*40,'frontend':'b'*40,'image':'old'}
+        (self.root/'release.json').write_text(json.dumps(old))
+        candidate = {'sha':'c'*40,'archiveSha256':hashlib.sha256(b'').hexdigest(),
+                     'image':'ghcr.io/mingan-x/resume-studio-backend@sha256:'+'d'*64,
+                     'registryUsername':'fixture','registryToken':'fixture-secret'}
+        manager = SimpleNamespace(release_lock=nullcontext,
+                                  atomic=lambda path,content:path.write_text(content))
+        def failed_pull(*args):
+            receipt = json.loads((self.root/'staged-backend.json').read_text())
+            self.assertEqual(receipt, {'backend':candidate['sha'],'image':candidate['image']})
+            raise RuntimeError('pull failed')
+        with patch.object(cd, 'ROOT', self.root), patch.object(cd, 'manager', return_value=manager), \
+             patch.object(cd, 'stage_source', return_value=self.root/'source'), \
+             patch.object(cd, 'guard_migrations'), patch.object(cd, 'pull_image', side_effect=failed_pull):
+            with self.assertRaises(RuntimeError):
+                cd.deploy('backend', io.BytesIO(json.dumps(candidate).encode()+b'\n'))
+        self.assertEqual(json.loads((self.root/'release.json').read_text()), old)
 
     def test_health_requires_frontend_hash_and_expected_host(self):
         class Response(io.BytesIO):
