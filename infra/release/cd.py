@@ -183,6 +183,7 @@ def deploy(component, stream):
             candidate[component] = header['sha']
             if component == 'backend':
                 guard_migrations(ROOT/'releases'/current['backend'], source)
+                release_manager.atomic(ROOT/'staged-backend.json',json.dumps({'backend':header['sha'],'image':header['image']}))
                 pull_image(header, temporary)
                 candidate['image'] = header['image']
             else:

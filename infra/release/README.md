@@ -11,6 +11,8 @@
 - `/srv/resume-studio/storage/`：原文件、staging与归属标记。
 - `/opt/resume-studio/release.json`、`previous-release.json`：当前和上次发布身份。
 - `/opt/resume-studio/evidence/`：部署验证记录，可能含合成业务标识及运维信息，只供管理员读取。
+- `/opt/resume-studio/staged-backend.json`：CD拉取前写入的后端SHA/digest，保护待发布镜像。
+- `/opt/resume-studio/image_retention.py`、`image-retention.json`：发布后清理入口与最近一次清理结果；历史报告在`evidence/image-retention/`。
 
 ## 发布步骤
 
@@ -28,6 +30,8 @@
 `resume-studio.service`在开机后重新启动记录的版本，单进程仍由既有监督入口和有界重启策略管理。`systemctl restart resume-studio`只重新核对并启动当前版本，不重置业务任务。
 
 ## 运维边界
+
+- 发布成功后自动清理仅属本项目、创建至少24小时的未引用旧镜像，保护当前/上一/待发布版本及全部容器引用；无法核验时跳过，清理失败不回滚发布。手工执行`python3 /opt/resume-studio/image_retention.py`仅预览，具体归属和竞态检查见[CI/CD](../../docs/ci-cd.md#发布后镜像保留)。不清理GHCR、数据卷、缓存或源码/前端目录。
 
 - 新账号需要创建账号、导入自己的Rubric/评分策略，并给该owner配置publisher及两类reconciler；单账号配置不会自动覆盖新账号。
 - 已导入Rubric仍是`AI_DRAFT/PENDING_REVIEW`，合成样例与工程验收不代表真实招聘准确性或人工质量验收。
