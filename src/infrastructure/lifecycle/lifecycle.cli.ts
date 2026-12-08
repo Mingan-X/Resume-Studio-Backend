@@ -11,11 +11,12 @@ import {JobIndexVector} from '../vector/job-index.vector.js';
 import {ownedQdrant} from '../vector/ownership.js';
 import {LifecycleExecutor} from './lifecycle.executor.js';
 import {LifecycleStorage} from './lifecycle.storage.js';
+import {loadLangfuseConnection} from '../observability/config.js';
 let db:DatabaseService|undefined;const abort=new AbortController(),stop=()=>abort.abort();
 try{
  const [mode]=z.tuple([z.enum(['once','watch'])]).parse(process.argv.slice(2));
  const root=z.string().refine(isAbsolute).parse(process.env.STORAGE_ROOT),config=loadInfrastructureConfig(process.env);
- const traces=z.object({baseUrl:z.literal('http://127.0.0.1:53000'),publicKey:z.string().min(1),secretKey:z.string().min(1)}).parse({baseUrl:process.env.LANGFUSE_BASE_URL,publicKey:process.env.LANGFUSE_PUBLIC_KEY,secretKey:process.env.LANGFUSE_SECRET_KEY});
+ const traces=loadLangfuseConnection(process.env);
  await ownedPostgres();db=new DatabaseService(config);
  const executor=new LifecycleExecutor(db,new LifecycleStorage(await LocalStorage.create(root),new JobIndexVector({url:config.qdrantUrl,apiKey:config.qdrantApiKey},ownedQdrant),loadCheckpointConfig(process.env),traces,db));
  process.once('SIGINT',stop);process.once('SIGTERM',stop);let failures=0;

@@ -1,0 +1,15 @@
+[Unit]
+Description=Resume Studio verified release
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /opt/resume-studio/manage.py start
+TimeoutStartSec=300
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

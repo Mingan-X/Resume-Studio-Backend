@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+import { loadLangfuseConnection } from './config.js';
+import { assertLangfuseProject } from './project.js';
 
 const execute = promisify(execFile);
 export const observabilityCompose = ['compose', '--env-file', 'infra/.env', '--env-file', 'infra/.env.observability',
@@ -22,6 +24,11 @@ const inspectSchema = z.array(z.object({
 })).length(1);
 
 export async function assertObservabilityOwnership(requireHealthy = false,signal?:AbortSignal): Promise<void> {
+  if (process.env.LANGFUSE_DEPLOYMENT === 'shared') {
+    const timeout=AbortSignal.timeout(10000);
+    await assertLangfuseProject(loadLangfuseConnection(process.env),signal?AbortSignal.any([signal,timeout]):timeout);
+    return;
+  }
   const options={timeout:10000,...(signal?{signal}:{})};
   try {
     const resolved = await execute('docker', [...observabilityCompose, 'config', '--format', 'json'], options);

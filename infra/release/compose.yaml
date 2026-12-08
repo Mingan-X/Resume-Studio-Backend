@@ -94,6 +94,13 @@ services:
     <<: *runtime
     command: ['publisher']
     depends_on: { ownership-reader: { condition: service_healthy } }
+  infrastructure-publisher:
+    <<: *runtime
+    command: ['publisher']
+    environment:
+      DOCKER_HOST: tcp://127.0.0.1:23750
+      SERVICE_OWNER_ID: '00000000-0000-4000-8000-000000000002'
+    depends_on: { ownership-reader: { condition: service_healthy } }
   analysis-reconciler:
     <<: *runtime
     command: ['analysis-reconciler']

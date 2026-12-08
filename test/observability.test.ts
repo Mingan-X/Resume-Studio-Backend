@@ -46,6 +46,40 @@ await test('observability defaults off and rejects cloud endpoints or invalid bu
   }
 });
 
+await test('shared Langfuse requires an explicit isolated project and approved loopback endpoint', () => {
+  const env={OBSERVABILITY_ENABLED:'true',LANGFUSE_DEPLOYMENT:'shared',LANGFUSE_BASE_URL:'http://127.0.0.1:18300',
+    LANGFUSE_PROJECT_ID:'resume-studio-production',LANGFUSE_PUBLIC_KEY:`pk-lf-${randomUUID()}`,LANGFUSE_SECRET_KEY:`sk-lf-${randomUUID()}`};
+  const loaded=loadObservabilityConfig(env);assert.ok(loaded.enabled);assert.equal(loaded.projectId,'resume-studio-production');
+  for(const extra of [{LANGFUSE_PROJECT_ID:undefined},{LANGFUSE_PROJECT_ID:'khub-local'},
+    {LANGFUSE_BASE_URL:'http://127.0.0.1:53000'},{LANGFUSE_BASE_URL:'https://cloud.langfuse.com'},
+    {LANGFUSE_DEPLOYMENT:'dedicated'},{LANGFUSE_SECRET_KEY:'sk-lf-invalid'}]) {
+    assert.throws(()=>loadObservabilityConfig({...env,...extra}),ConfigValidationError);
+  }
+});
+
+await test('shared collector refuses wrong, multiple, unavailable or redirected projects before exporting',async()=>{
+  for(const mode of ['correct','wrong','multiple','unavailable','redirect','oversized'] as const){
+    let ingested=0;
+    const server=await capture((req,res)=>{
+      if(req.url==='/api/public/projects'){
+        if(mode==='unavailable'){res.writeHead(503).end();return;}
+        if(mode==='redirect'){res.writeHead(302,{location:'/other-project'}).end();return;}
+        res.end(JSON.stringify({data:mode==='multiple'?[{id:'resume-production'},{id:'khub-local'}]
+          :[{id:mode==='wrong'?'khub-local':mode==='oversized'?'x'.repeat(20000):'resume-production'}]}));return;
+      }
+      if(req.url==='/api/public/otel/v1/traces'){ingested++;req.resume();req.on('end',()=>res.end('{}'));return;}
+      assert.fail('Unexpected redirect or endpoint');
+    });
+    const service=new ObservabilityService({...config(server.url,16,1000),deployment:'shared',projectId:'resume-production'});
+    try{
+      assert.equal(await service.run(randomUUID(),'analysis',async()=>42),42);await service.flush();
+      assert.equal(ingested,mode==='correct'?1:0);
+      assert.equal(service.stats()?.exported,mode==='correct'?1:0);
+      if(mode!=='correct')assert.equal(service.stats()?.lost.transport,1);
+    }finally{await service.onModuleDestroy();await server.close();}
+  }
+});
+
 await test('Langfuse callbacks and manual spans share trace/correlation and strip raw data from captured OTLP', async () => {
   documents.length = 0;
   const server = await capture((request, response) => {

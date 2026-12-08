@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
-import { resolve, join } from 'node:path';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { loadEmbeddingExecutor, embeddingRuntimeConfigSchema } from '../src/infrastructure/models/embedding-config.js';
 
 await test('S2.3 embedding runtime requires a bounded absolute local config and matching currency', async t => {
-  const directory = await mkdtemp(resolve('data/s23-embedding-config-')), path = join(directory, 'config.json');
+  const directory = await mkdtemp(join(tmpdir(),'s23-embedding-config-')), path = join(directory, 'config.json');
   t.after(async () => { await unlink(path); await rmdir(directory); });
   const config = { connection: { endpoint: 'https://fixture-workspace.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/embeddings',
     apiKey: 'synthetic-placeholder-key', model: 'text-embedding-v4', dimensions: 64, embeddingVersion: 'fixture-bailian-v1', currency: 'CNY' },

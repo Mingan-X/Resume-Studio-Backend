@@ -3,17 +3,27 @@ import { promisify } from 'node:util';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { z } from 'zod';
 import { ParseFailure, parserLimitsSchema, parserRequestSchema, parserResponseSchema } from '../../modules/parsing/contracts.js';
 import type { ParserLimits, ParserOutput, ParserPort } from '../../modules/parsing/contracts.js';
 
 const execute = promisify(execFile);
-async function residentBytes(pid: number): Promise<number> {
+export function linuxResidentBytes(status: string): number | null {
+  // Linux drops VmRSS as a process becomes a zombie, before Node necessarily
+  // delivers its exit/close events. Let the normal close handler resolve it.
+  if (/^State:\s+[ZXx]\b/m.test(status)) return null;
+  const match = /^VmRSS:\s+(\d+)\s+kB$/m.exec(status);
+  if (!match?.[1]) throw new Error('PARSER_RESOURCE_MONITOR_FAILED');
+  return Number(match[1]) * 1024;
+}
+async function residentBytes(pid: number): Promise<number | null> {
   if (process.platform === 'linux') {
-    const status = await readFile(`/proc/${pid}/status`, 'utf8');
-    const match = /^VmRSS:\s+(\d+)\s+kB$/m.exec(status);
-    if (!match?.[1]) throw new Error('PARSER_RESOURCE_MONITOR_FAILED');
-    return Number(match[1]) * 1024;
+    try { return linuxResidentBytes(await readFile(`/proc/${pid}/status`, 'utf8')); }
+    catch(error) {
+      if(error instanceof Error && 'code' in error && ['ENOENT','ESRCH'].includes(String(error.code))) return null;
+      throw error;
+    }
   }
   if (process.platform === 'win32') {
     const result = await execute('tasklist.exe', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { timeout: 3000, windowsHide: true });
@@ -60,8 +70,19 @@ export class IsolatedParser implements ParserPort {
         if (closed || checking || !child.pid) return;
         checking = true;
         monitor = residentBytes(child.pid).then(bytes => {
-          if (!closed && bytes > this.limits.rssMiB * 1024 * 1024) stop(new ParseFailure('PARSER_MEMORY_LIMIT'));
-        }).catch(() => { if (!closed && child.exitCode === null && child.signalCode === null) stop(new Error('PARSER_RESOURCE_MONITOR_FAILED')); })
+          if (!closed && bytes !== null && bytes > this.limits.rssMiB * 1024 * 1024) stop(new ParseFailure('PARSER_MEMORY_LIMIT'));
+        }).catch(async () => {
+          // /proc status fields are not an atomic snapshot of exit: mm can be
+          // released before State changes to Z. Recheck once after one short
+          // grace period, within the existing parse deadline. A live process
+          // with an unreadable RSS still fails closed; never retry indefinitely.
+          await delay(25);
+          if (closed || child.exitCode !== null || child.signalCode !== null || !child.pid) return;
+          try {
+            const bytes=await residentBytes(child.pid);
+            if(!closed && bytes!==null && bytes>this.limits.rssMiB*1024*1024) stop(new ParseFailure('PARSER_MEMORY_LIMIT'));
+          } catch { if(!closed && child.exitCode===null && child.signalCode===null)stop(new Error('PARSER_RESOURCE_MONITOR_FAILED')); }
+        })
           .finally(() => { checking = false; });
       }, 250);
       child.stdout.setEncoding('utf8');

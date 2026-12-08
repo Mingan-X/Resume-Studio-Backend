@@ -3,6 +3,7 @@ import type { ExportResult } from '@opentelemetry/core';
 import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
 import { JsonTraceSerializer } from '@opentelemetry/otlp-transformer';
 import type { ObservabilityConfig } from './config.js';
+import { assertLangfuseProject } from './project.js';
 
 export type LossReason = 'capacity' | 'expired' | 'transport' | 'shutdown' | 'processing';
 type TransportFailure = { stage: 'serialize' | 'request' | 'acknowledgement';
@@ -80,6 +81,7 @@ export class BoundedLangfuseExporter implements SpanExporter {
         const payload = JsonTraceSerializer.serializeRequest(live.flatMap(item => item.spans));
         if (!payload || payload.byteLength > 128 * 1024) throw new Error('Bounded payload exceeded.');
         stage = 'request';
+        if(this.config.deployment === 'shared') await assertLangfuseProject(this.config,this.controller.signal);
         const response = await fetch(`${this.config.baseUrl}/api/public/otel/v1/traces`, {
           method: 'POST', redirect: 'error', signal: this.controller.signal,
           headers: { 'Content-Type': 'application/json',
