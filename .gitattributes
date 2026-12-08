@@ -1,0 +1,2 @@
+# Linux deployment entrypoints must retain LF even in a Windows checkout.
+*.py text eol=lf

@@ -98,9 +98,19 @@ class ReleaseTests(unittest.TestCase):
             (folder/'migration.sql').write_text('CREATE TABLE example(id int);')
         cd.guard_migrations(old, new)
         sql = new/'prisma/migrations/001/migration.sql'
+        (old/'prisma/migrations/001/migration.sql').write_bytes(b'CREATE TABLE example(id int);\r\n')
+        sql.write_bytes(b'CREATE TABLE example(id int);\n')
+        cd.guard_migrations(old, new)
         sql.write_text('DROP TABLE example;')
         with self.assertRaises(ValueError):
             cd.guard_migrations(old, new)
+        sql.write_bytes(b'CREATE TABLE example(id int);\n')
+        extra = new/'prisma/migrations/002/migration.sql'
+        extra.parent.mkdir()
+        extra.write_text('ALTER TABLE example ADD COLUMN value text;')
+        with self.assertRaises(ValueError):
+            cd.guard_migrations(old, new)
+        extra.unlink()
         sql.unlink()
         with self.assertRaises(ValueError):
             cd.guard_migrations(old, new)
