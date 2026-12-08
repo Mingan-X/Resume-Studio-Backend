@@ -45,7 +45,7 @@ await test('S1.4-T7 real paused workers, official checkpoints and fenced artifac
     const env = { ...process.env, S17_OWNER_ID: ownerId, S17_MESSAGE: JSON.stringify(message), S17_LABEL: label,
       S17_MODE: mode, ...(target ? { S17_TARGET_ID: target } : {}), LANGSMITH_TRACING: 'false', LANGCHAIN_TRACING_V2: 'false' };
     for (const key of ['CHECKPOINT_SETUP_URL','POSTGRES_ADMIN_PASSWORD','LANGSMITH_API_KEY','LANGCHAIN_API_KEY','NODE_OPTIONS']) delete env[key as keyof typeof env];
-    const child = fork(new URL('./checkpoint-fence-worker.fixture.js', import.meta.url), [], { env, silent: true, execArgv: [] });
+    const child = fork(new URL('./checkpoint-fence-entry.fixture.js', import.meta.url), [], { env, silent: true, execArgv: [] });
     const events: WorkerMessage[] = []; let invalid = false;
     child.stdout?.resume(); child.stderr?.resume();
     child.on('message', input => {
@@ -61,10 +61,14 @@ await test('S1.4-T7 real paused workers, official checkpoints and fenced artifac
         assert.equal(invalid, false);
         const found = events.find((item): item is Extract<WorkerMessage, { event: E }> => item.event === name);
         if (found) return found;
-        if (events.some(item => item.event === 'failed') || child.exitCode !== null || child.signalCode !== null) throw new Error(`Worker ended before ${name}`);
+        if (events.some(item => item.event === 'failed') || child.exitCode !== null || child.signalCode !== null) {
+          const diagnostics = events.filter(item => item.event === 'failed' || item.event === 'finished');
+          throw new Error(`Worker ended before ${name}: ${JSON.stringify(diagnostics)}`);
+        }
         await delay(20);
       }
-      throw new Error(`Worker event timed out: ${name}`);
+      const phase=events.some(item=>item.event==='initialized')?'initialized':events.some(item=>item.event==='loading')?'module-loading':'process-start';
+      throw new Error(`Worker event timed out: ${name}; phase=${phase}`);
     };
     const worker = { child, label, event, exited, suspended: false }; workers.push(worker); return worker;
   }
@@ -119,7 +123,10 @@ await test('S1.4-T7 real paused workers, official checkpoints and fenced artifac
   async function terminateLock(label: string) {
     const rows = await dbService.pool.query("SELECT DISTINCT a.pid FROM pg_stat_activity a JOIN pg_locks l ON l.pid=a.pid WHERE a.application_name=$1 AND a.usename=current_user AND l.locktype='advisory' AND l.granted", [label]);
     const pid = z.array(z.object({ pid: z.int().positive() })).length(1).parse(rows.rows)[0]!.pid;
-    await dbService.pool.query('SELECT pg_terminate_backend($1::int)', [pid]);
+    // The default timeout=0 only confirms signal delivery, not session exit/lock release.
+    // Wait within the existing 5s statement budget before asserting recovery.
+    const stopped = await dbService.pool.query('SELECT pg_terminate_backend($1::int, 3000::bigint) AS stopped', [pid]);
+    assert.equal(z.array(z.object({ stopped: z.boolean() })).length(1).parse(stopped.rows)[0]?.stopped, true);
   }
   async function nextMessage(ownerId: string, taskId: string) {
     const task = await db.analysisTask.findUniqueOrThrow({ where: { ownerId_id: { ownerId, id: taskId } } });

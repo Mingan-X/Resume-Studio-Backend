@@ -11,3 +11,7 @@ coverage/
 .pnpm-store/
 .DS_Store
 src/generated/
+infra/release/*.env
+infra/release/secrets/
+__pycache__/
+*.pyc

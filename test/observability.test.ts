@@ -46,6 +46,40 @@ await test('observability defaults off and rejects cloud endpoints or invalid bu
   }
 });
 
+await test('shared Langfuse requires an explicit isolated project and approved loopback endpoint', () => {
+  const env={OBSERVABILITY_ENABLED:'true',LANGFUSE_DEPLOYMENT:'shared',LANGFUSE_BASE_URL:'http://127.0.0.1:18300',
+    LANGFUSE_PROJECT_ID:'resume-studio-production',LANGFUSE_PUBLIC_KEY:`pk-lf-${randomUUID()}`,LANGFUSE_SECRET_KEY:`sk-lf-${randomUUID()}`};
+  const loaded=loadObservabilityConfig(env);assert.ok(loaded.enabled);assert.equal(loaded.projectId,'resume-studio-production');
+  for(const extra of [{LANGFUSE_PROJECT_ID:undefined},{LANGFUSE_PROJECT_ID:'khub-local'},
+    {LANGFUSE_BASE_URL:'http://127.0.0.1:53000'},{LANGFUSE_BASE_URL:'https://cloud.langfuse.com'},
+    {LANGFUSE_DEPLOYMENT:'dedicated'},{LANGFUSE_SECRET_KEY:'sk-lf-invalid'}]) {
+    assert.throws(()=>loadObservabilityConfig({...env,...extra}),ConfigValidationError);
+  }
+});
+
+await test('shared collector refuses wrong, multiple, unavailable or redirected projects before exporting',async()=>{
+  for(const mode of ['correct','wrong','multiple','unavailable','redirect','oversized'] as const){
+    let ingested=0;
+    const server=await capture((req,res)=>{
+      if(req.url==='/api/public/projects'){
+        if(mode==='unavailable'){res.writeHead(503).end();return;}
+        if(mode==='redirect'){res.writeHead(302,{location:'/other-project'}).end();return;}
+        res.end(JSON.stringify({data:mode==='multiple'?[{id:'resume-production'},{id:'khub-local'}]
+          :[{id:mode==='wrong'?'khub-local':mode==='oversized'?'x'.repeat(20000):'resume-production'}]}));return;
+      }
+      if(req.url==='/api/public/otel/v1/traces'){ingested++;req.resume();req.on('end',()=>res.end('{}'));return;}
+      assert.fail('Unexpected redirect or endpoint');
+    });
+    const service=new ObservabilityService({...config(server.url,16,1000),deployment:'shared',projectId:'resume-production'});
+    try{
+      assert.equal(await service.run(randomUUID(),'analysis',async()=>42),42);await service.flush();
+      assert.equal(ingested,mode==='correct'?1:0);
+      assert.equal(service.stats()?.exported,mode==='correct'?1:0);
+      if(mode!=='correct')assert.equal(service.stats()?.lost.transport,1);
+    }finally{await service.onModuleDestroy();await server.close();}
+  }
+});
+
 await test('Langfuse callbacks and manual spans share trace/correlation and strip raw data from captured OTLP', async () => {
   documents.length = 0;
   const server = await capture((request, response) => {
@@ -99,6 +133,9 @@ await test('unavailable, slow and rejecting collectors cannot fail the graph; lo
       await service.flush();
       assert.ok(performance.now() - started < 2000);
       assert.ok((service.stats()?.lost.transport ?? 0) > 0);
+      assert.equal(service.stats()?.lastTransportFailure?.reason,
+        mode === 'slow' ? 'timeout' : mode === 'reject' ? 'http' : mode === 'partial' ? 'invalid-ack' : 'connection');
+      assert.doesNotMatch(JSON.stringify(service.stats()), /private backend error|sk-lf-/);
       assert.equal(service.stats()?.outstanding, 0);
       if (mode !== 'closed') assert.ok(received > 0, 'Fault must be exercised over the HTTP transport.');
     } finally { await service.onModuleDestroy(); if (mode !== 'closed') await server.close(); }
@@ -122,4 +159,16 @@ await test('active and queued spans share a finite capacity and shutdown release
     assert.ok(performance.now() - started < 1500);
     assert.equal(service.stats()?.outstanding, 0);
   } finally { await server.close(); }
+});
+
+await test('business trace export requires durable registration and registration failure cannot fail the work',async()=>{
+ let received=0,registered=false;
+ const server=await capture((request,response)=>{assert.equal(registered,true);received++;request.resume();request.on('end',()=>response.end('{}'));});
+ const service=new ObservabilityService(config(server.url));
+ try{
+  assert.equal(await service.run(randomUUID(),'observation',async()=>42,async()=>{throw new Error('private registry failure');}),42);
+  await service.flush();assert.equal(received,0);assert.equal(service.stats()?.lost.processing,1);
+  assert.equal(await service.run(randomUUID(),'observation',async()=>7,async id=>{assert.match(id,/^[a-f0-9]{32}$/);registered=true;}),7);
+  assert.equal(received,1);assert.equal(service.stats()?.outstanding,0);
+ }finally{await service.onModuleDestroy();await server.close();}
 });

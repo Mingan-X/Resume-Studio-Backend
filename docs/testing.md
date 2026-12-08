@@ -1,10 +1,56 @@
 # 测试与验证
 
+2026-12-05 S2.1-T8/T10增加简历展示元数据：[名称清理专项](../test/resume-display-name.test.ts)覆盖路径、控制字符和Unicode长度；真实resume-api验证中文multipart、上传/列表/详情字段和改名重放，resume-persistence验证旧名称null、缺失解析产物及版本不可变。迁移只加nullable列，历史名称不回填；完整结果见progress。
+
+2026-12-05 analysis-v4增加[匹配证据专项](../test/matching-evidence.test.ts)：通过实际MatchingService和ModelExecutor验证EXTRACT未引用的原文仍可用于语义匹配、确实缺证据保留unknown、数值阈值不交给模型、非法编号一次修复后显式失败，以及v1/v2/v3请求兼容。EXTRACT专项覆盖v4编号还原和伪造引用拒绝；完整analysis-runtime的小样本路径改用v4，420/400预算仍用v1。模型语义正确性由独立真实样本复验记录，不把假模型测试作为准确率。
+
+2026-12-04 analysis-v3 进一步覆盖模型证据编号到当前文档引用的恢复、未知编号拒绝与多页真实PDF的浏览器链路。本轮完整集成154项通过，同时覆盖本机HTTP和原HTTPS认证；真实浏览器报告与重算的证据见progress。
+
+2026-12-04 的 analysis-v2 回归在 analysis-extraction 覆盖 UTF-16 emoji 位置、联系方式遮盖、原文引用、伪造引用拒绝和 v1 输入兼容。analysis-runtime 集成同时执行 v2 的常规完整流程及 v1 的 420 条要求预算边界。真实 PackyAPI、百炼、RabbitMQ、Checkpoint、Qdrant 与报告 HTTP 验收单独记录于 progress；合成样本通过不代表真实人群质量评测完成。
+
+S3.3提供[故障注入矩阵](fault-injection.md)、[离线质量脚本](quality-evaluation.md)、[任务创建测量](performance.md)、[隔离恢复](backup-recovery.md)与[依赖审计](dependency-audit.md)。`test:faults`会主动重启本项目RabbitMQ，必须独立串行执行；普通`test:integration`增加测试专有TCP代理故障与就绪探针，不自动重启容器。只读Docker归属代理的真实CLI检查是显式fixture，不修改Docker全局配置。模型质量、目标环境L1/L2解除和发布镜像仍按[发布清单](release-operations.md)延后，不能用合成数据补齐。
+
+S3.2生命周期新增真实数据库/文件/Checkpoint/Qdrant删除重入、停止证据、到期保留、账号保留及跨owner专项，完整报告产物删除复用analysis-runtime；真实Langfuse专项验证先读到trace再确认异步删除。首次完整阶段回归结果见progress。SocketTimeout已由维护者指定记录为已知问题继续开发，不移除故障断言、不把未确认停止转为可删除。
+
+S3.2-T7 SocketTimeout专项增加socket-diagnostics（成功/拒绝连接与脱敏）及恢复Worker的loading/initialized通知。测试错误可区分process-start/module-loading/initialized，并附有界socket连接/字节/错误码数据；不记录地址、SQL、凭证或负载内容。原事件等待20秒、连接/事务/总预算及fence/恢复/ACK断言均不变。2026-11-28本轮只确认资源压力与相关22/22通过，未复现原P1008，不代表完整集成或根因修复，见[专项诊断](research/s32-postgres-2026-11-28.md)。
+
+S3.2增加认证、会话业务身份、共享消费者身份及安全边界测试，详见[所有权矩阵](ownership-audit.md)与[认证说明](auth.md)。真实登录专项使用合成账号且精确清理；HTTP人工发送Secure Cookie不代表浏览器HTTPS部署验收。向量HTTP桩的超时用例在服务端确认收到请求后推进40ms模拟时钟，仍断言一次实际请求和超时，避免将本机调度速度误作协议行为；产品超时未调整。
+
+2026-11-27维护者另授权适当放宽S2.4-T10失败的Langfuse请求：观测集成测试projects/observations/trace清理上限统一由5秒调整为10秒，并记录安全的耗时/状态/预算诊断。projects及observations均曾超过原5秒；读取请求取剩余轮询窗口与10秒较小者，持久化等待45秒、父测试90秒保持。生产导出配置与完整持久化/丢失为0/脱敏断言保持。历史5秒失败仍保留，按新上限通过不代表性能根因已修复。
+
+当前Qdrant单请求上限在S2.4-T1依据11.93秒服务端创建记录进一步调整为15秒，沿用维护者已授权的Qdrant范围；原操作/任务/父测试总期限及取消和重试不变。下段10秒为先前调整记录；[本次证据](research/s24-qdrant-2026-11-27.md)与progress保留全部失败。HTTP桩同时验证5.5秒与11.5秒响应，原更早总期限/取消/错误/归属断言保留。
+
+2026-11-27经维护者明确授权，Qdrant SDK/索引适配器单请求上限从5秒改为10秒（依据服务端6.459秒/5.673秒创建记录）。默认Docker与原生对照使用相同新上限，操作/任务总期限、父测试期限及CRUD/维数/归属/fence断言不变。下述历史“原5秒”记录保留为旧验证条件；独立清理HTTP仍为5秒、清理总期限15秒。API、数据库、RabbitMQ和Langfuse超时未放宽；L2原性能目标不因此自动解除。
+
+同轮修复增加安全诊断：Checkpoint Worker测试fixture在失败时输出lock/claim/execute阶段、耗时及有界cause白名单分类；观测metrics记录最后一次传输失败的stage/reason/status/elapsedMs，不保留错误正文、URL或凭证。诊断不新增重试、不改变导出丢失语义；`safe-failure.test`与原观测故障测试验证分类和隐私边界。`index-vector.test`以5.5秒HTTP响应验证授权后的上限，并保留更早总deadline及取消拒绝测试。
+
+S2.3语料的确定性生成、技能字典与真实数据库专项见[岗位语料说明](job-recall.md#验证)；运行结果以[进度](progress.md)为准。
+
 当前测试使用 TypeScript 编译产物和 Node 内置 test runner，Nest testing用于创建应用上下文；没有额外的测试转换器。真实集成测试默认连接独立的本项目容器；维护者明确授权的原生Qdrant仅用于下述显式对照入口，不使用其他项目实例。
+
+依据本机慢盘及维护者“严禁并行构建/安装/测试”的执行约束，基础测试和集成测试入口都显式使用 `--test-concurrency=1`，命令之间也串行执行。测试内部用于验证竞争/幂等的必要并发仍保留；所有原超时、断言和用例均保留，不用放宽期限或删除测试应对机器负载。
 
 ## 当前验收状态
 
+S3.1新增report-contracts与analysis-runtime/report-api-check验证不可变报告、同事务终态/收据失败回滚、恢复不重复报告、HTTP查询/重算与API重启读回、SSE按seq补读和断线不取消。列表/cursor/越权及连接额度也由真实HTTP覆盖。自动化集成使用显式假模型；2026-12-04的独立真实模型报告与浏览器验证见进度，二者都不能替代人工质量评测。接口边界见[报告说明](reports.md)。
+
+S2.5的scoring-contracts/scoring单元覆盖精确算术、架构示例、100次重复和置换、非法/零权重、资格与Top10；integration/scoring-policy/scoring-recompute及扩展analysis-runtime覆盖不可变政策、冻结hash、无模型重算、第11名换榜、晚期写入失败回滚和图恢复。模型仍为显式测试注入，不生成真实质量指标；结果见[进度](progress.md)，算法与边界见[评分说明](scoring.md)。
+
+S2.4新增单元/真实数据库/官方Checkpoint子进程/真实Qdrant链路的覆盖边界见[分析流程](analysis-workflow.md#本地执行与验证)。默认完整test:integration包含新增专项；T9已有真实合成样本运行记录，人工质量、大样本稳定性和实际费用仍待验收。假模型工程通过不证明准确率或实际token/费用，所有历次失败与未执行项按progress保留。
+
+S2.4-T1的[分析输入专项](analysis-input.md#验证边界)覆盖真实HTTP/数据库及Outbox回滚，默认纳入test:integration；样本全部为本轮临时owner下的合成简历/JD，正式Rubric只复制内容到临时owner。每轮owner清单保存在忽略的data/s24-analysis-runs，清理前重新核验本项目PostgreSQL归属。不证明后续分析图、真实模型或质量评测已交付。
+
+S2.3测试入口及边界见[岗位召回](job-recall.md#验证)、[索引](job-index.md)、[候选冻结](candidate-sets.md)、[百炼HTTP桩](embedding.md)、[评测脚本](recall-evaluation.md)。默认Docker真实索引/召回/冻结测试仅使用独立owner合成数据，精确清理按manifest和实例/集合metadata核验；清理遇可恢复传输失败只在原15秒窗口重试，不覆盖业务失败。真实百炼Key、人工标签与原生对照未执行项按progress逐次记录，不能从单元或HTTP桩报告召回质量。
+
+S2.2使用job-contracts、job-extraction、model-executor单元测试核对权重、来源与有界模型重试/修复/预算；openai-model.test通过本地真实HTTP桩验证JSON Schema请求、脱敏、无SDK内层重试、429/5xx/超时/非法输出/响应上限。没有真实中转或百炼质量数据。integration/jobs、job-drafts、job-publication、rubrics、job-api分别覆盖数据库不可变/并发/owner、发布Outbox和真实RabbitMQ待执行、完整等级与HTTP。模型建议成功/失败不修改JD；测试模型只显式注入，不作生产兜底。
+
 以[开发进度中的最新验收/回归记录](progress.md)为准，本文只维护检查方式与覆盖边界，不复制运行计数。
+
+S2.1专项：`test/evidence-contracts.test.ts`验证严格证据契约与安全响应投影；`test/storage.test.ts`使用本机真实临时目录验证流式大小/哈希、路径和junction拒绝、提交/补偿与回收锁。`test/integration/resume-persistence.test.ts`用于真实PostgreSQL的上传幂等、owner复合外键、不可变触发器、版本唯一约束与晚期失败回滚；需先部署S2.1迁移，运行结果以progress为准。该数据库专项不证明PDF/DOCX解析、HTTP上传或语义抽取已完成。
+
+`test/parser-preflight.test.ts`使用内存生成ZIP与真实隔离子进程，验证类型签名、实际解压量/CRC/路径/外部关系，以及CPU忙循环总期限、RSS/JS堆、abort、PID退出、文件权限与网络拒绝。该专项只证明预检和执行器边界；PDF/DOCX文字与位置实验属于T5/T6。Windows已运行，Linux读取/proc的分支尚未运行。超时不等于成功中止，测试在失败返回后检查原PID不存在。
+
+`pdf-parser.test.ts`、`docx-parser.test.ts`覆盖合成文本质量、位置与明确失败；`evidence.test.ts`/`parsed-resume.test.ts`覆盖逐字引用/代理对、严格语义结构与空值边界。`integration/resume-api.test.ts`覆盖真实HTTP/文件/数据库上传与重放/冲突、owner/分页、文件与DB提交失败、解析断连、已提交响应丢失的幂等恢复。`storage.test.ts`真实强杀子进程验证崩溃后对账只清理无引用的过期精确文件；测试数据不包含真实简历或模型输出。
 
 ## 执行命令
 
@@ -24,7 +70,7 @@ S1.3的真实恢复测试还需要先执行 `checkpoint:init`、构建、`checkp
 
 `pnpm test`编译后执行顶层测试文件，不要求外部服务；`test:integration`读取上述三份被忽略的配置并执行真实服务测试，服务不可用会失败而非跳过。
 
-`pnpm run test:integration:native-qdrant`额外读取 `infra/.env.qdrant-native`，只在该测试上下文中改用维护者授权的Windows原生Qdrant。准备方法见[原生Qdrant回归对照](deployment.md#原生qdrant回归对照)。它执行同一组集成文件、原5秒Qdrant超时和CRUD/维数断言；默认Docker结果与对照结果分别记入progress，两套不要同时运行。对照通过不代表原Docker路径修复。
+`pnpm run test:integration:native-qdrant`额外读取 `infra/.env.qdrant-native`，只在该测试上下文中改用维护者授权的Windows原生Qdrant。准备方法见[原生Qdrant回归对照](deployment.md#原生qdrant回归对照)。它执行同一组集成文件、当前15秒Qdrant单请求上限（操作总期限不增加）和CRUD/维数断言；默认Docker结果与对照结果分别记入progress，两套不要同时运行。历史L2仍要求目标环境核对原5秒创建性能，对照通过不代表原Docker路径修复。
 
 真实服务测试文件使用 `--test-concurrency=1` 顺序运行，以减少测试共享本机Docker资源时的竞争。并行执行曾出现Qdrant创建超过5秒，但串行后仍复发；专项排查还确认停止观测服务后仍可能超时，不能只归因于测试并发或Langfuse。只限制文件之间的调度，各用例的池并发、重投、强杀与超时断言不变；不将串行验收描述为同时满负载验证。
 
@@ -114,7 +160,7 @@ DLX测试断开本轮终端队列绑定，拒收一条消息后恢复绑定，�
 
 初始化与清理均应核实实例归属。默认Qdrant集成测试在创建前及删除前验证Compose项目、qdrant服务、127.0.0.1:56333映射、storage挂载和卷标签；集合名由本轮UUID确定，拒绝任意名称。原生对照通过test/support/native-qdrant.ts验证授权exe路径、监听PID/启动时间及文件大小/修改时间，清理前再次核对且不接受进程替换；不把它冒充Compose标签验证。Checkpoint与Langfuse使用各自已有检查。旧persistence.fixture.ts仍只校验连接范围和manifest，未独立验证Docker标签或manifest来源，不应向未知实例执行其cleanup。
 
-Qdrant客户端创建超时保持5秒。创建失败后独立进行最长15秒的清理对账，每次HTTP请求不超过5秒且受剩余期限约束；第一次exists=false仍继续等待，出现后检查归属并精确删除、确认消失。对账成功也不覆盖原创建失败，原测试仍失败。到期无法确认或归属不符时，在data/qdrant-cleanup/<runId>.json保留schemaVersion、project、service、runId、精确collection、原因及时间，并抛出QDRANT_CLEANUP_PENDING；不保存凭证。新增target字段记录Docker/原生目标地址，原生还保存已核验的进程身份；project/service表示测试项目归属，不能代替target实例验证。旧manifest无target时只指原Docker实例。原始错误与清理错误同时发生时保留两者。
+当前Qdrant客户端单请求上限为15秒，沿用S2.4经授权的调整，不增加操作总期限；历史5秒失败与L2性能核对保留。S1.3诊断集合创建失败后独立进行最长15秒的清理对账，其中每次HTTP请求不超过5秒且受剩余期限约束；第一次exists=false仍继续等待，出现后检查归属并精确删除、确认消失。对账成功也不覆盖原创建失败，原测试仍失败。到期无法确认或归属不符时，在data/qdrant-cleanup/<runId>.json保留schemaVersion、project、service、runId、精确collection、原因及时间，并抛出QDRANT_CLEANUP_PENDING；不保存凭证。新增target字段记录Docker/原生目标地址，原生还保存已核验的进程身份；project/service表示测试项目归属，不能代替target实例验证。旧manifest无target时只指原Docker实例。原始错误与清理错误同时发生时保留两者。
 
 manifest是待处理证据，不自动授权后续删除。后续操作必须核对文件内容、执行记录和目标实例归属，只处理该条精确名称，确认删除后才清除此manifest；禁止按s12前缀批量删除。创建在对账期限之外完成仍可能留存，因此保留manifest并明确失败，不承诺任意迟到创建都会在本次进程内清理。真实回归后只读统计s12_*残留，并把数量写入progress。
 
@@ -139,7 +185,9 @@ prepare保留manifest并创建专属测试资源；verify不消费掉持久消�
 
 ## 尚未验证
 
-正式业务任务输入/所有权、真实报告/索引执行器、真实业务Checkpoint恢复、LLM输出质量、真实简历解析、生产TLS/认证、完整依赖安全审计、多节点故障、备份恢复与其他主机平台。合成任务创建、发布/消费、失败移交、对账及T7联合隔离已有专项验证，但不证明真实业务执行和外部副作用恰好一次。合成图恢复与全量回归的逐次结果见进度记录。对应阶段见[开发计划](development-roadmap.md)。
+S2.2岗位与Rubric契约专项见 [job-contracts.test.ts](../test/job-contracts.test.ts)，真实PostgreSQL模型专项见 [jobs.test.ts](../test/integration/jobs.test.ts)：owner/版本关联、事务回滚、发布后UPDATE/INSERT/DELETE保护、发布与要求写入的锁等待、Rubric不可变及真实索引任务待执行。运行结果、失败与后续修复以[进度](progress.md)为准；存储专项不等于岗位HTTP或真实embedding验证。
+
+真实模型/embedding质量、真实简历代表性解析质量、目标环境TLS/浏览器会话及容量、发布镜像安全审计、多节点故障、目标服务器备份恢复与其他主机平台仍未验证。正式业务Schema/所有权、报告/索引执行器与业务Checkpoint已使用合成模型/数据和真实基础设施验证，S3.3另有本地隔离恢复及npm依赖审计；这些证据不证明模型质量、生产可用性或外部副作用恰好一次。逐次结果见进度记录，对应阶段见[开发计划](development-roadmap.md)。
 
 RabbitMQ重投与合成任务测试不能单独证明真实简历业务可靠。S1.3-T3只验证旧进程已确认退出后的合成图恢复；S1.4-T7另有上述实际暂停/迟到写入/线程隔离和索引目标保护证据，两者不混称真实业务验收。
 

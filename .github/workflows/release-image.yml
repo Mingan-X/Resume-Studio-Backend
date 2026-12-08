@@ -1,0 +1,75 @@
+name: Backend release
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backend-production
+  cancel-in-progress: false
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/check.yml
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build immutable Linux release
+        id: image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 -p "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          image="ghcr.io/mingan-x/resume-studio-backend:${GITHUB_SHA}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --build-arg NODE_IMAGE=node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 \
+            --build-arg DOCKER_CLI_IMAGE=docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25 \
+            -f infra/release/Dockerfile -t "$image" .
+          docker run --rm --entrypoint node "$image" --test --test-concurrency=1 dist/test/*.test.js
+          curl --fail --location --retry 3 -o /tmp/trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          curl --fail --location --retry 3 -o /tmp/trivy-checksums.txt https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_checksums.txt
+          expected=$(awk '$2 == "trivy_0.77.0_Linux-64bit.tar.gz" {print $1}' /tmp/trivy-checksums.txt)
+          test -n "$expected"
+          printf '%s  /tmp/trivy.tar.gz\n' "$expected" | sha256sum --check --strict
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+          /tmp/trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile infra/release/trivy-exceptions.yaml --exit-code 1 "$image"
+          docker push "$image"
+          immutable=$(docker inspect "$image" --format '{{index .RepoDigests 0}}')
+          [[ "$immutable" =~ ^ghcr.io/mingan-x/resume-studio-backend@sha256:[a-f0-9]{64}$ ]]
+          printf 'image=%s\n' "$immutable" >> "$GITHUB_OUTPUT"
+          printf 'Image: `%s`\n' "$immutable" >> "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://resume.minganx.top
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Deploy verified image and check production
+        env:
+          DEPLOY_SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          RELEASE_IMAGE: ${{ needs.build.outputs.image }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USERNAME: ${{ github.actor }}
+        run: python3 scripts/publish-release.py deploy backend

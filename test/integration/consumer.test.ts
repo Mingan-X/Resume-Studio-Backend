@@ -27,6 +27,7 @@ import { consumerConfigSchema } from '../../src/infrastructure/consumer/config.j
 import { taskDispatchSchema } from '../../src/contracts/tasks.js';
 import type { TaskType } from '../../src/contracts/tasks.js';
 import { analysisInput, jobIndexInput } from '../support/task-inputs.js';
+import { networkFaultProxy } from '../support/network-fault-proxy.js';
 
 async function receive(channel: Channel, queue: string): Promise<GetMessage> {
   const until = Date.now() + 5_000;
@@ -94,6 +95,29 @@ await test('S1.4-T4 real consumer receipts, execution leases and fenced completi
       queue: type === 'analysis' ? topology.analysis : topology.jobIndex };
   }
 
+  await t.test('S3.3 PostgreSQL transport unavailable leaves delivery unACKed and recovers from the same persisted input', async () => {
+    const c = await context('analysis'), proxy = await networkFaultProxy(55432);
+    const url = new URL(connectionConfig.databaseUrl); url.port = String(proxy.port);
+    const unavailable = new DatabaseService({ ...connectionConfig, databaseUrl: url.toString() });
+    try {
+      await unavailable.check(); proxy.block();
+      const handler = new TaskDeliveryHandler(new TaskExecutionStore(unavailable, c.config), c.identity,
+        new SyntheticCompletionHandler(), c.config, new PostgresExecutionLock(unavailable.pool));
+      await publisher.publish(c.message);
+      const failed = await new TaskConsumer(connectionConfig.rabbitmqUrl, topology, handler)
+        .run('analysis', { maxMessages: 1, windowMs: 10_000 });
+      assert.equal(failed.received, 1); assert.equal(failed.acknowledged, 0); assert.equal(failed.reason, 'error');
+      assert.equal((await c.read()).status, 'QUEUED');
+      const redelivery = await receive(channel, c.queue);
+      assert.equal(redelivery.fields.redelivered, true); assert.equal(redelivery.properties.messageId, c.message.messageId);
+      channel.nack(redelivery, false, true); await channel.checkQueue(c.queue);
+      proxy.unblock(); await unavailable.check();
+      const recovered = await c.consumer().run('analysis', { maxMessages: 1, windowMs: 10_000 });
+      assert.equal(recovered.acknowledged, 1); assert.equal((await c.read()).status, 'SUCCEEDED');
+      assert.equal(await db.taskAttempt.count({ where: { ownerId: c.ownerId } }), 1);
+    } finally { await unavailable.onModuleDestroy(); await proxy.close(); }
+  });
+
   for (const type of ['analysis', 'job-index'] as const) {
     await t.test(`${type}: duplicate deliveries produce one attempt/completion and durable DONE receipt before ACK`, async () => {
       const c = await context(type); let executed = 0;
@@ -113,9 +137,24 @@ await test('S1.4-T4 real consumer receipts, execution leases and fenced completi
       const results = await Promise.all([c.store.claim(c.ownerId, c.message), c.store.claim(c.ownerId, c.message)]);
       const first = results.find(result => result.kind === 'acquired'); assert.ok(first?.kind === 'acquired');
       assert.equal(results.filter(result => result.kind === 'deferred').length, 1);
+      // This claim is made directly, without TaskDeliveryHandler's heartbeat loop.
+      // Keep it live while publishing/connecting; a 2s expired lease correctly permits takeover.
+      const live = new AbortController();
+      let heartbeatError: unknown;
+      const heartbeat = (async () => {
+        while (!live.signal.aborted) {
+          await c.store.heartbeat(first.claim);
+          await delay(c.config.heartbeatMs, undefined, { signal: live.signal }).catch(error => {
+            if (!live.signal.aborted) throw error;
+          });
+        }
+      })().catch(error => { heartbeatError = error; });
+      try {
       await publisher.publish(c.message);
       const deferred = await c.consumer().run(type, { maxMessages: 1, windowMs: 5_000 });
       assert.equal(deferred.reason, 'deferred'); assert.equal(deferred.acknowledged, 0);
+      } finally { live.abort(); await heartbeat; }
+      assert.equal(heartbeatError, undefined);
       const delivery = await receive(channel, c.queue); assert.equal(delivery.fields.redelivered, true); channel.ack(delivery);
       const table = type === 'analysis' ? 'analysis_task' : 'job_index_task';
       await database.pool.query(`UPDATE ${table} SET lease_until = clock_timestamp() - interval '1 second' WHERE owner_id=$1::uuid AND id=$2::uuid`, [c.ownerId, c.taskId]);
@@ -154,16 +193,23 @@ await test('S1.4-T4 real consumer receipts, execution leases and fenced completi
 
   await t.test('heartbeat extends matching task and receipt, then ownership loss aborts work without ACK', async () => {
     const c = await context('analysis'); let renewals = 0;
+    let firstHeartbeat!: () => void;
+    const renewed = new Promise<void>(resolve => { firstHeartbeat = resolve; });
     class ObservedStore extends TaskExecutionStore {
       override async heartbeat(claim: Parameters<TaskExecutionStore['heartbeat']>[0]) {
-        await super.heartbeat(claim); renewals++;
+        await super.heartbeat(claim); renewals++; firstHeartbeat();
       }
     }
     const store = new ObservedStore(database, c.config);
     await publisher.publish(c.message);
     const outcome = await c.consumer({ execute: async (claim, signal) => {
-      await delay(350, undefined, { signal });
-      const task = await c.read(), receipt = await db.consumerReceipt.findFirstOrThrow({ where: { ownerId: c.ownerId } });
+        // Synchronize on an actual heartbeat instead of guessing its completion after 350ms.
+        // Both rows must come from one snapshot while later heartbeats continue updating them.
+        await Promise.race([renewed, delay(2000, undefined, { signal }).then(() => { throw new Error('Expected heartbeat'); })]);
+        const { task, receipt } = await db.$transaction(async tx => ({
+          task: await tx.analysisTask.findUniqueOrThrow({ where: { ownerId_id: { ownerId: c.ownerId, id: c.taskId } } }),
+          receipt: await tx.consumerReceipt.findFirstOrThrow({ where: { ownerId: c.ownerId } }),
+        }), { isolationLevel: 'RepeatableRead' });
       assert.ok(task.heartbeatAt && task.heartbeatAt > claim.startedAt);
       assert.equal(task.leaseUntil?.getTime(), receipt.leaseUntil?.getTime());
       await db.analysisTask.update({ where: { ownerId_id: { ownerId: c.ownerId, id: c.taskId } }, data: { fenceToken: { increment: 1 } } });

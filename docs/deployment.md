@@ -1,5 +1,43 @@
 # 本地部署
 
+S3.3补充[同源TLS与进程监督配置](release-operations.md)、[备份恢复/回滚手册](backup-recovery.md)和可选`READINESS_ENABLED=true`的`/ready`探针；原`/health`仍仅检查存活。2026-12-07已完成目标空库部署、固定镜像核验及正式HTTPS工程验收，具体模式和边界见[服务器记录](server-deployment-2026-12-07.md)及[发布手册](../infra/release/README.md)。本文保留本地初始化流程；Linux host networking继续保留loopback及实例归属约束，初始化/迁移仍由宿主管理流程执行，应用容器只读取受限归属元数据。公网隐藏`/ready`，多用户/长期负载与跨服务器恢复仍待验收。
+
+S3.2生命周期迁移记录所有Checkpoint线程、删除屏障/请求/步骤、活动上传及向量写入、可关联trace。先停止旧版本API/Worker并确认执行已停止，部署迁移及新代码，再启用`pnpm run data:cleanup watch`；本机需配置专用STORAGE_ROOT与原有三个infra env文件。不能删数据库/卷回退迁移，不能在删除执行器运行时回退到未登记线程/操作的旧版本。真实trace删除可异步等待，历史不完整及未确认停止会保留WAITING。详见[部署与恢复边界](data-lifecycle.md)。
+
+S3.2身份接入需先应用账号/会话、基础设施owner及生命周期迁移（截至2026-12-05共33条），generate/build后再启用AUTH_ENABLED与精确HTTPS AUTH_ORIGIN；生产业务入口禁止开发身份。账号仅CLI通过stdin创建，新账号不继承开发数据/规则。真实Worker从持久Outbox识别账号owner；发布/对账显式SERVICE_OWNER_ID。详细步骤、前端F3.1发布顺序、系统owner和会话期限见[认证说明](auth.md)。目标环境已验证受限归属代理与单账号部署；新增账号需配置对应发布/对账实例。回退需先关闭业务公网入口，保留账号/会话及迁移数据，不退回公网开发身份。
+
+S3.1部署前应用报告迁移并generate/build；报告查询、重算、分析选择列表、SSE随现有TASK_API_ENABLED启用，固定开发身份仍禁止production。SSE反向代理需禁用缓冲，服务发送X-Accel-Buffering:no；连接期限/心跳/上限和数据回退说明见[报告说明](reports.md)。不删除旧产物或配置来解决迁移/环境问题。
+
+S2.5评分政策/结果迁移须先部署，再用`pnpm run scoring:import-default <ownerId>`为已存在的本地主体显式导入scoring-v1，最后启用新API/Worker。新任务创建冻结政策版本/hash，缺对应owner政策会拒绝创建；不自动更换版本。评分与重算均不调用模型，旧S2.4无scoringPolicyHash任务仍保留原图路径；具体兼容/回退及命令见[评分说明](scoring.md)。
+
+S2.4业务图与Worker配置/命令见[分析流程](analysis-workflow.md#本地执行与验证)。新ResumeExtraction/ProfileAssessment/MatchPlan/RequirementExecution/AnalysisSummary及NodeArtifact版本列保持既有合成任务兼容；先应用迁移，再部署业务执行入口。回退时停用新分析消费与创建，保留新表和产物，不删除数据或配置。
+
+S2.4-T1分析创建随TASK_API_ENABLED启用；ANALYSIS_CONFIG_FILE为可选绝对路径，配置字段、不可变版本及失败边界见[分析输入](analysis-input.md)。新增analysis_configuration与真实输入外键迁移兼容已有合成任务；部署后旧合成Worker仍不领取真实analysis任务，业务执行入口按S2.4-T3接入。不通过删数据/配置回滚；需回退API时先停用新分析创建并保留新表和已提交任务，旧版本不能处理真实快照。
+
+S2.3岗位索引显式命令与版本/alias边界见[索引执行](job-index.md)；百炼本地配置、消费/对账命令及真实验证延后边界见[Embedding调用](embedding.md)。新增CandidateSet与JobIndexRequest迁移使用既有业务数据库，部署前按原流程备份并核验项目归属，不删除原有数据/卷。真实百炼配置只保存在忽略文件，缺配置时命令安全失败；本地HTTP桩不能作为正式索引目标。
+
+## S2.2 岗位与模型本地装配
+
+JOB_API_ENABLED=true启用岗位路由，DATABASE_URL仍限制本项目本地开发库。JOB_MODEL_CONFIG_FILE和JOB_INDEX_TARGET_FILE为可选绝对路径，文件放入被忽略的data目录；未配置时对应建议/发布操作503，不阻止读取草稿。文件内容经严格Zod校验，大小上限64KiB，错误仅输出字段名，不打印Key。模型连接参数不入库，任务只引用版本标识。
+
+模型文件包含connection和execution。connection必需baseURL、apiKey、model、modelConfigVersion、timeoutMs、currency，可选maxResponseBytes（默认1MiB）；远端要求HTTPS，本地HTTP只允许loopback。execution必需singleTimeoutMs、totalTimeoutMs、maxAttempts、maxRetries、maxTokens、maxCostMicros、currency、inputTokenReservation、maxOutputTokens、costReservationMicros、retryBaseMs、retryCapMs、maxConcurrent，按实测预算填写，不自动选真实模型或费用上限。全部重试和一次修复共享预算；无可信价格时费用返回null，预留额度不冒充实测费用。禁止开启LANGSMITH_TRACING/LANGCHAIN_TRACING/LANGCHAIN_TRACING_V2/LANGCHAIN_VERBOSE或OpenAI debug/info日志；观测走本项目脱敏span。
+
+索引目标文件包含embeddingVersion/indexVersion/chunkerVersion/componentVersion及taskBudget；具体目标由S2.3百炼适配器确认，未配置前不伪造正式目标。测试的http-fixture/fixture-only目标仅存在于测试注入和精确清理记录，不写成本地默认文件。
+
+正式Rubric v1已导入开发owner（00000000-0000-4000-8000-000000000001），状态PENDING_REVIEW；部署新库时显式rubric:import再rubric:load核验，禁止把SYNTHETIC当默认版本。修改规则/审核状态发布新版本。
+
+## S2.1-T2 本地文件暂存与回收
+
+StoragePort与本地适配器已定义；上传装配仍待T8。STORAGE_ROOT须为专用绝对目录，首次初始化只接受空目录，写入项目/路径归属标记；后续必须匹配标记。目录须由运行账号独占，禁止其他主体修改。路径、junction/symlink及文件硬链接检查不构成对恶意本机管理员的防护。
+
+`pnpm run build` 后可由操作系统定时调用 `pnpm run storage:reclaim`。命令从本地未入库配置读取STORAGE_ROOT，核验本项目PostgreSQL容器/端口/卷归属，并查询真实FileAsset引用；T3表尚未部署时明确失败，不把缺表当作无引用。只回收超过24小时、无数据库引用、未提交且未被操作锁占用的暂存文件；数据库异常时停止。命令不清理files区、COMMITTING/COMMITTED清单或崩溃遗留锁，保留这些可核查状态供后续上传对账处理；不得根据名称前缀删除。
+
+文件提交先记录COMMITTING，再移动payload，最后记录COMMITTED。目录保留操作清单；进程终止/写失败时可据operationId检查结果，未知结果不得盲删。commit只提交文件，不代表数据库已提交；跨文件/数据库的补偿与恢复属于T8联调。即时discard只接受本次READY操作，拒绝删除已提交文件。Windows使用真实临时目录测试，Linux与突然断电后的目录元数据耐久性尚未验证。
+
+简历路由由RESUME_API_ENABLED=true启用，同时设置DATABASE_URL与STORAGE_ROOT，先执行db:generate/db:deploy并build。固定开发身份仅允许development/test及127.0.0.1/::1，未配置时路由不注册。每API进程一个解析器，解析并发1，总期限15秒；上传传输30秒。node权限只允许读取本仓库dist/node_modules，部署时从仓库根目录启动；PDF/DOCX解析不需要网络或原生canvas权限。保留root所有权标记，不通过删除本地配置/存储目录修复启动问题。
+
+`pnpm run storage:reconcile`用于上传进程崩溃后的结果对账：仅处理超过24小时、清单记录的uploaderPid已不存在、真实数据库无引用的精确文件；未知旧进程状态、PID复用、旧版无PID清单、活进程或DB查询失败均保留。操作锁有PID标记，只有确认原进程退出才释放遗留锁。该命令可补偿COMMITTING/COMMITTED但未入库的原文件，不做前缀/全目录删除；一般storage:reclaim仍只处理暂存。CLI核验项目DB实例/卷，Windows真实崩溃子进程测试与其他平台限制见progress。
+
 本配置用于本地开发与隔离集成测试，不是生产部署方案。API/Worker在主机运行；Compose项目 `resume-studio` 管理业务三服务及可选Langfuse六服务。基础配置可单独使用，观测配置作为同项目overlay加载。
 
 ## 环境与镜像
@@ -299,7 +337,7 @@ pnpm run test:integration
 pnpm run test:integration:native-qdrant
 ```
 
-[原生目标验证](../test/support/native-qdrant.ts)仅支持Windows及明确的loopback端点，检查6333监听进程、解析后的授权exe路径、PID、启动时间和二进制大小/修改时间；操作前及精确删除前复核同一进程身份，变化则拒绝删除。该验证没有计算二进制哈希，不以目录名或端口单独认定归属。测试沿用原5秒请求超时、CRUD/维数断言和15秒清理对账，仅操作本轮预先确认不存在的UUID集合。待清理manifest增加目标类别/地址及原生进程身份，不含密钥；它不是后续自动删除授权。
+[原生目标验证](../test/support/native-qdrant.ts)仅支持Windows及明确的loopback端点，检查6333监听进程、解析后的授权exe路径、PID、启动时间和二进制大小/修改时间；操作前及精确删除前复核同一进程身份，变化则拒绝删除。该验证没有计算二进制哈希，不以目录名或端口单独认定归属。当前测试使用与Docker相同的15秒单请求上限、CRUD/维数断言和原15秒清理对账总期限，仅操作本轮预先确认不存在的UUID集合；历史L2的5秒创建性能核对仍保留。待清理manifest增加目标类别/地址及原生进程身份，不含密钥；它不是后续自动删除授权。
 
 原生与Docker结果分开写入progress。原生通过只证明这台机器该实例的本轮对照成功，不能据此关闭默认Docker验证、标记Docker持久化延迟已修复或完成生产性能验收。
 
@@ -341,7 +379,7 @@ Ctrl+C触发应用关闭；关闭超过5秒退出失败。脚本/容器停止不
 | Qdrant测试collection前缀 | s12_ |
 | 持久化验证manifest | data/s12-persistence.json |
 
-诊断配置只接受本机地址、上述账号/数据库/vhost和专属端口55432/55672/56333；每轮临时资源附UUID。数据库池最大3连接，连接获取超时3秒、SQL超时5秒；Qdrant调用超时5秒，发布确认超时5秒。
+诊断配置只接受本机地址、上述账号/数据库/vhost和专属端口55432/55672/56333；每轮临时资源附UUID。数据库池最大3连接，连接获取超时3秒、SQL超时5秒；当前Qdrant调用单请求上限15秒且受操作剩余总期限约束，发布确认超时5秒。历史Qdrant原5秒性能目标仍用于L2复核。
 
 这些是当前诊断实现的配置，不是业务任务的生产级吞吐或时延保证。基础设施配置还要求 `DATABASE_URL`、`RABBITMQ_URL`、`QDRANT_URL`、`QDRANT_API_KEY` 和 `INFRA_TEST_SCOPE`；由infra/.env提供，不向日志打印。T5/T6已实现合成任务有界重试、总期限与对账；基础设施长期断线监督和生产负载仍待后续验证。原生Qdrant仅通过上文显式测试入口使用，不放宽应用配置校验。
 

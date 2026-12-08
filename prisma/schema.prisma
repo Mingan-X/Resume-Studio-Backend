@@ -57,8 +57,233 @@ model Owner {
   outboxEvents OutboxEvent[]
   quarantines Quarantine[]
   syntheticIndexTargets SyntheticIndexTarget[]
+  fileAssets FileAsset[]
+  resumes Resume[]
+  jobs Job[]
+  rubrics RubricVersion[]
+  jobCorpora JobCorpusVersion[]
+  analysisConfigurations AnalysisConfiguration[]
+  scoringPolicies ScoringPolicy[]
+  account Account?
+  deletionRequests DeletionRequest[]
+  resourceOperations ResourceOperation[]
+  traces ResourceTrace[]
 
   @@map("owner")
+}
+
+model Account {
+  id String @id @db.Uuid
+  ownerId String @unique @map("owner_id") @db.Uuid
+  owner Owner @relation(fields:[ownerId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  username String @unique @db.VarChar(64)
+  passwordHash String @map("password_hash") @db.VarChar(256)
+  enabled Boolean @default(true)
+  lifecycleHistoryComplete Boolean @default(true) @map("lifecycle_history_complete")
+  failedAttempts Int @default(0) @map("failed_attempts")
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions AuthSession[]
+  @@map("account")
+}
+
+model AuthSession {
+  tokenHash String @id @map("token_hash") @db.Char(64)
+  accountId String? @map("account_id") @db.Uuid
+  account Account? @relation(fields:[accountId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@index([expiresAt])
+  @@map("auth_session")
+}
+
+model DeletionRequest {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+  scope String @db.VarChar(16)
+  resumeVersionId String? @map("resume_version_id") @db.Uuid
+  idempotencyKey String @map("idempotency_key") @db.VarChar(80)
+  status String @default("WAITING") @db.VarChar(16)
+  reason String? @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  checkedAt DateTime @default(now()) @map("checked_at") @db.Timestamptz(3)
+  stepCount Int @default(0) @map("step_count")
+  steps DeletionStep[]
+  @@unique([ownerId,idempotencyKey])
+  @@index([status,createdAt])
+  @@map("deletion_request")
+}
+model DeletionStep {
+  id String @id @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  request DeletionRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
+  resourceKey String @map("resource_key") @db.VarChar(128)
+  resource Json @db.JsonB
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  attempts Int @default(0)
+  retryAt DateTime? @map("retry_at") @db.Timestamptz(3)
+  @@unique([requestId,resourceKey])
+  @@map("deletion_step")
+}
+model ResourceOperation {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+  kind String @db.VarChar(32)
+  stoppedAt DateTime? @map("stopped_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@index([ownerId,stoppedAt])
+  @@map("resource_operation")
+}
+model ResourceTrace {
+  traceId String @id @map("trace_id") @db.Char(32)
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+  taskId String? @map("task_id") @db.Uuid
+  observedAt DateTime? @map("observed_at") @db.Timestamptz(3)
+  deleteRequestedAt DateTime? @map("delete_requested_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@index([ownerId,taskId])
+  @@map("resource_trace")
+}
+model TaskCheckpointThread {
+  threadId String @id @map("thread_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields:[ownerId,taskId],references:[ownerId,id],onDelete:Cascade,onUpdate:NoAction)
+  @@index([ownerId,taskId])
+  @@map("task_checkpoint_thread")
+}
+
+model ScoringPolicy {
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  version String @db.VarChar(64)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  tasks AnalysisTask[]
+  scoreSets ScoreSet[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@id([ownerId, version])
+  @@map("scoring_policy")
+}
+
+// Immutable published-version manifest; skills retain their original dictionary snapshot.
+model JobCorpusVersion {
+  ownerId String @map("owner_id") @db.Uuid
+  version String @db.VarChar(64)
+  visibility String @db.VarChar(16)
+  contentHash String @map("content_hash") @db.Char(64)
+  manifest Json @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  candidateSets CandidateSet[]
+  analysisTasks AnalysisTask[]
+
+  @@id([ownerId, version])
+  @@map("job_corpus_version")
+}
+
+model FileAsset {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  storageKey String @unique @map("storage_key") @db.Uuid
+  sha256 String @db.Char(64)
+  mime String @db.VarChar(128)
+  size Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  versions ResumeVersion[]
+  @@unique([ownerId, id, sha256])
+  @@map("file_asset")
+}
+
+model Resume {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  versions ResumeVersion[]
+  @@unique([ownerId, id])
+  @@index([ownerId, createdAt, id])
+  @@map("resume")
+}
+
+model ResumeVersion {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  resumeId String @map("resume_id") @db.Uuid
+  resume Resume @relation(fields: [ownerId, resumeId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  version Int
+  displayName String? @map("display_name") @db.VarChar(255)
+  fileAssetId String @map("file_asset_id") @db.Uuid
+  fileHash String @map("file_hash") @db.Char(64)
+  fileAsset FileAsset @relation(fields: [ownerId, fileAssetId, fileHash], references: [ownerId, id, sha256], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  blocks EvidenceBlock[]
+  uploads ResumeUpload[]
+  extractedDocument ExtractedDocument?
+  analysisTasks AnalysisTask[]
+  extractions ResumeExtraction[]
+  @@unique([resumeId, version])
+  @@unique([ownerId, id])
+  @@unique([ownerId, id, fileHash])
+  @@map("resume_version")
+}
+
+model ResumeExtraction {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  resumeVersionId String @map("resume_version_id") @db.Uuid
+  resumeVersion ResumeVersion @relation(fields: [ownerId, resumeVersionId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  promptVersion String @map("prompt_version") @db.VarChar(64)
+  modelConfigVersion String @map("model_config_version") @db.VarChar(64)
+  schemaVersion Int @map("schema_version")
+  inputHash String @map("input_hash") @db.Char(64)
+  contentHash String @map("content_hash") @db.Char(64)
+  content Json @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, resumeVersionId, promptVersion, modelConfigVersion, schemaVersion])
+  @@unique([ownerId, id])
+  @@map("resume_extraction")
+}
+
+model EvidenceBlock {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  sourceVersionId String @map("source_version_id") @db.Uuid
+  resumeVersion ResumeVersion @relation(fields: [ownerId, sourceVersionId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  ordinal Int
+  text String
+  textHash String @map("text_hash") @db.Char(64)
+  location Json @db.JsonB
+  @@unique([sourceVersionId, ordinal])
+  @@unique([ownerId, sourceVersionId, id])
+  @@map("evidence_block")
+}
+
+model ResumeUpload {
+  ownerId String @map("owner_id") @db.Uuid
+  idempotencyKey String @map("idempotency_key") @db.Uuid
+  fileHash String @map("file_hash") @db.Char(64)
+  resumeVersionId String @map("resume_version_id") @db.Uuid
+  resumeVersion ResumeVersion @relation(fields: [ownerId, resumeVersionId, fileHash], references: [ownerId, id, fileHash], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@id([ownerId, idempotencyKey])
+  @@map("resume_upload")
+}
+
+model ExtractedDocument {
+  sourceVersionId String @id @map("source_version_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  fileHash String @map("file_hash") @db.Char(64)
+  resumeVersion ResumeVersion @relation(fields: [ownerId, sourceVersionId, fileHash], references: [ownerId, id, fileHash], onDelete: NoAction, onUpdate: NoAction)
+  document Json @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, sourceVersionId, fileHash])
+  @@map("extracted_document")
 }
 
 // S1.4 version IDs refer to synthetic inputs; business version FKs arrive with S2.
@@ -67,8 +292,20 @@ model AnalysisTask {
   ownerId String @map("owner_id") @db.Uuid
   owner Owner @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   resumeVersionId String @map("resume_version_id") @db.Uuid
+  realResumeVersionId String? @map("real_resume_version_id") @db.Uuid
+  realResumeVersion ResumeVersion? @relation(fields: [ownerId, realResumeVersionId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  corpusVersion String? @map("corpus_version") @db.VarChar(64)
+  corpus JobCorpusVersion? @relation(fields: [ownerId, corpusVersion], references: [ownerId, version], onDelete: NoAction, onUpdate: NoAction)
+  rubricVersion String? @map("rubric_version") @db.VarChar(64)
+  rubric RubricVersion? @relation(fields: [ownerId, rubricVersion], references: [ownerId, version], onDelete: NoAction, onUpdate: NoAction)
+  configurationVersion String? @map("configuration_version") @db.VarChar(64)
+  configuration AnalysisConfiguration? @relation(fields: [ownerId, configurationVersion], references: [ownerId, version], onDelete: NoAction, onUpdate: NoAction)
+  scoringPolicyVersion String? @map("scoring_policy_version") @db.VarChar(64)
+  scoringPolicy ScoringPolicy? @relation(fields: [ownerId, scoringPolicyVersion], references: [ownerId, version], onDelete: NoAction, onUpdate: NoAction)
   activeGraphThreadId String @map("active_graph_thread_id") @db.Uuid
   graphGeneration Int @default(1) @map("graph_generation")
+  lifecycleHistoryComplete Boolean @default(true) @map("lifecycle_history_complete")
+  checkpointThreads TaskCheckpointThread[]
   reportId String? @map("report_id") @db.Uuid
   inputSnapshot Json @map("input_snapshot") @db.JsonB
   status AnalysisTaskStatus @default(QUEUED)
@@ -91,6 +328,12 @@ model AnalysisTask {
   events TaskEvent[]
   receipts ConsumerReceipt[]
   artifacts NodeArtifact[]
+  candidateSet CandidateSet?
+  profile ProfileAssessment?
+  matchPlan MatchPlan?
+  summary AnalysisSummary?
+  reports AnalysisReport[]
+  scoreSets ScoreSet[]
 
   @@unique([ownerId, idempotencyKey])
   @@unique([ownerId, id])
@@ -100,12 +343,136 @@ model AnalysisTask {
   @@map("analysis_task")
 }
 
+model AnalysisReport {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  revision Int
+  rootReportId String @map("root_report_id") @db.Uuid
+  sourceReportId String? @map("source_report_id") @db.Uuid
+  sourceReport AnalysisReport? @relation("ReportRevisions",fields:[ownerId,sourceReportId],references:[ownerId,id],onDelete:NoAction,onUpdate:NoAction)
+  revisions AnalysisReport[] @relation("ReportRevisions")
+  operationKey String @unique @map("operation_key") @db.Char(64)
+  inputSnapshot Json @map("input_snapshot") @db.JsonB
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  requests ReportRecomputeRequest[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId,id])
+  @@unique([taskId,revision])
+  @@index([ownerId,createdAt,id])
+  @@map("analysis_report")
+}
+
+model ReportRecomputeRequest {
+  ownerId String @map("owner_id") @db.Uuid
+  idempotencyKey String @map("idempotency_key") @db.Uuid
+  requestHash String @map("request_hash") @db.Char(64)
+  reportId String @map("report_id") @db.Uuid
+  report AnalysisReport @relation(fields:[ownerId,reportId],references:[ownerId,id],onDelete:NoAction,onUpdate:NoAction)
+  @@id([ownerId,idempotencyKey])
+  @@map("report_recompute_request")
+}
+
+model ScoreSet {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  policyVersion String @map("policy_version") @db.VarChar(64)
+  policy ScoringPolicy @relation(fields: [ownerId, policyVersion], references: [ownerId, version], onDelete: NoAction, onUpdate: NoAction)
+  sourceScoreSetId String? @map("source_score_set_id") @db.Uuid
+  sourceScoreSet ScoreSet? @relation("RecomputedScore", fields: [ownerId, sourceScoreSetId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  revisions ScoreSet[] @relation("RecomputedScore")
+  operationKey String @unique @map("operation_key") @db.Char(64)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  ranking RankingSnapshot?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, id])
+  @@index([ownerId, taskId])
+  @@map("score_set")
+}
+
+model RankingSnapshot {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  scoreSetId String @unique @map("score_set_id") @db.Uuid
+  scoreSet ScoreSet @relation(fields: [ownerId, scoreSetId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, id])
+  @@unique([ownerId, scoreSetId])
+  @@map("ranking_snapshot")
+}
+
+model AnalysisSummary {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, taskId])
+  @@unique([ownerId, id])
+  @@map("analysis_summary")
+}
+
+model MatchPlan {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  executions RequirementExecution[]
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, taskId])
+  @@unique([ownerId, id])
+  @@map("match_plan")
+}
+
+model RequirementExecution {
+  ownerId String @map("owner_id") @db.Uuid
+  planId String @map("plan_id") @db.Uuid
+  plan MatchPlan @relation(fields: [ownerId, planId], references: [ownerId, id], onDelete: Cascade, onUpdate: NoAction)
+  jobVersionId String @map("job_version_id") @db.Uuid
+  requirementId String @map("requirement_id") @db.VarChar(128)
+  ordinal Int
+  status String @db.VarChar(16)
+  judgment Json? @db.JsonB
+  errorCode String? @map("error_code") @db.VarChar(64)
+  @@id([planId, jobVersionId, requirementId])
+  @@unique([planId, ordinal])
+  @@map("requirement_execution")
+}
+
+model ProfileAssessment {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  @@unique([ownerId, taskId])
+  @@unique([ownerId, id])
+  @@map("profile_assessment")
+}
+
 // S1.4 version IDs refer to synthetic inputs; business version FKs arrive with S2.
 model JobIndexTask {
   id String @id @db.Uuid
   ownerId String @map("owner_id") @db.Uuid
   owner Owner @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   jobVersionId String @map("job_version_id") @db.Uuid
+  realJobVersionId String? @map("real_job_version_id") @db.Uuid
+  realJobVersion JobVersion? @relation(fields: [ownerId, realJobVersionId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  indexTargets JobIndexTarget[]
+  indexRequests JobIndexRequest[]
   embeddingVersion String @map("embedding_version") @db.VarChar(64)
   indexVersion String @map("index_version") @db.VarChar(64)
   inputSnapshot Json @map("input_snapshot") @db.JsonB
@@ -136,6 +503,138 @@ model JobIndexTask {
   @@index([status, leaseUntil])
   @@index([ownerId, status, updatedAt])
   @@map("job_index_task")
+}
+
+model Job {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  versions JobVersion[]
+  @@unique([ownerId, id])
+  @@index([ownerId, createdAt, id])
+  @@map("job")
+}
+
+model JobVersion {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  jobId String @map("job_id") @db.Uuid
+  job Job @relation(fields: [ownerId, jobId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  version Int
+  title String @db.VarChar(256)
+  city String? @db.VarChar(128)
+  level String? @db.VarChar(128)
+  skills String[]
+  document Json @db.JsonB
+  dimensionWeights Json @map("dimension_weights") @db.JsonB
+  hardRequirementsConfirmed Boolean @default(false) @map("hard_requirements_confirmed")
+  weightsConfirmed Boolean @default(false) @map("weights_confirmed")
+  status String @default("DRAFT") @db.VarChar(16)
+  contentHash String? @map("content_hash") @db.Char(64)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  indexStatus String @default("NOT_REQUESTED") @map("index_status") @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  requirements JobRequirement[]
+  indexTasks JobIndexTask[]
+  indexTarget JobIndexTarget?
+  candidates Candidate[]
+  @@unique([jobId, version])
+  @@unique([ownerId, id])
+  @@map("job_version")
+}
+
+model JobRequirement {
+  ownerId String @map("owner_id") @db.Uuid
+  jobVersionId String @map("job_version_id") @db.Uuid
+  jobVersion JobVersion @relation(fields: [ownerId, jobVersionId], references: [ownerId, id], onDelete: Cascade, onUpdate: NoAction)
+  stableId String @map("stable_id") @db.VarChar(128)
+  ordinal Int
+  requirement Json @db.JsonB
+  @@id([jobVersionId, stableId])
+  @@unique([jobVersionId, ordinal])
+  @@index([ownerId, jobVersionId])
+  @@map("job_requirement")
+}
+
+model RubricVersion {
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  version String @db.VarChar(64)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  analysisTasks AnalysisTask[]
+  @@id([ownerId, version])
+  @@map("rubric_version")
+}
+
+model AnalysisConfiguration {
+  ownerId String @map("owner_id") @db.Uuid
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  version String @db.VarChar(64)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  tasks AnalysisTask[]
+  @@id([ownerId, version])
+  @@map("analysis_configuration")
+}
+
+model JobIndexTarget {
+  ownerId String @map("owner_id") @db.Uuid
+  jobVersionId String @id @map("job_version_id") @db.Uuid
+  jobVersion JobVersion @relation(fields: [ownerId, jobVersionId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  taskId String @map("task_id") @db.Uuid
+  task JobIndexTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: NoAction, onUpdate: NoAction)
+  embeddingVersion String @map("embedding_version") @db.VarChar(64)
+  indexVersion String @map("index_version") @db.VarChar(64)
+  @@unique([ownerId, jobVersionId])
+  @@map("job_index_target")
+}
+
+// A backfill request also persists when its target already exists (no new task).
+model JobIndexRequest {
+  ownerId String @map("owner_id") @db.Uuid
+  idempotencyKey String @map("idempotency_key") @db.Uuid
+  requestHash String @map("request_hash") @db.Char(64)
+  taskId String @map("task_id") @db.Uuid
+  task JobIndexTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([ownerId, idempotencyKey])
+  @@index([ownerId, taskId])
+  @@map("job_index_request")
+}
+
+model CandidateSet {
+  id String @id @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  taskId String @unique @map("task_id") @db.Uuid
+  task AnalysisTask @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: Restrict, onUpdate: NoAction)
+  corpusVersion String @map("corpus_version") @db.VarChar(64)
+  corpus JobCorpusVersion @relation(fields: [ownerId, corpusVersion], references: [ownerId, version], onDelete: Restrict, onUpdate: NoAction)
+  status String @default("BUILDING") @db.VarChar(16)
+  content Json @db.JsonB
+  contentHash String @map("content_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  candidates Candidate[]
+  @@unique([ownerId, id])
+  @@unique([ownerId, taskId])
+  @@map("candidate_set")
+}
+
+model Candidate {
+  ownerId String @map("owner_id") @db.Uuid
+  setId String @map("set_id") @db.Uuid
+  set CandidateSet @relation(fields: [ownerId, setId], references: [ownerId, id], onDelete: Cascade, onUpdate: NoAction)
+  jobVersionId String @map("job_version_id") @db.Uuid
+  jobVersion JobVersion @relation(fields: [ownerId, jobVersionId], references: [ownerId, id], onDelete: Restrict, onUpdate: NoAction)
+  rank Int
+  content Json @db.JsonB
+  @@id([setId, jobVersionId])
+  @@unique([setId, rank])
+  @@map("candidate")
 }
 
 // SQL CHECK enforces one matching task FK; composite FKs also enforce ownership.
@@ -265,6 +764,9 @@ model NodeArtifact {
   jobIndexTask JobIndexTask? @relation(fields: [ownerId, jobIndexTaskId], references: [ownerId, id], onDelete: Restrict)
   operationKey String @unique @map("operation_key") @db.Char(64)
   node String @db.VarChar(64)
+  branchKey String? @map("branch_key") @db.VarChar(512)
+  promptVersion String? @map("prompt_version") @db.VarChar(64)
+  modelConfigVersion String? @map("model_config_version") @db.VarChar(64)
   inputHash String @map("input_hash") @db.Char(64)
   componentVersion String @map("component_version") @db.VarChar(64)
   schemaVersion Int @map("schema_version")

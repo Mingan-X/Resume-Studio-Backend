@@ -1,0 +1,166 @@
+{
+  "checkedOn": "2026-12-05",
+  "source": "https://registry.npmjs.org",
+  "runtime": "Node.js 24.22.3",
+  "packages": [
+    {
+      "name": "cross-spawn",
+      "version": "7.1.1",
+      "published": "2026-11-28T23:09:49.985Z",
+      "engines": {
+        "node": ">= 8"
+      },
+      "dependencies": {
+        "which": "^2.0.1",
+        "path-key": "^3.1.0",
+        "shebang-command": "^2.0.0"
+      },
+      "deprecated": false,
+      "license": "MIT",
+      "repository": {
+        "url": "git+ssh://git@github.com/moxystudio/node-cross-spawn.git",
+        "type": "git"
+      },
+      "gitHead": "f408280b07671b1c24d22c7282259016da80403a",
+      "dist": {
+        "shasum": "8be22fc31701a24c57d5a0f624cfce8503bac5af",
+        "tarball": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.1.tgz",
+        "fileCount": 9,
+        "integrity": "sha512-5C1f5EJPk6MZcJQRmWrfv8T5Vo+9H/OIZTOJdrTAZlmQDeMdmZxMQD6IHJMkvmF253SajbDvJ8UHJy3xjj9tyA==",
+        "signatures": [
+          {
+            "sig": "MEUCIQCr9qm/PIt+OKm02ZFAdpw3NItSlbEinnPCv/6o/fwCQgIgDe4YTL1NkEur6TxPvS4JeREHEtyu8b663bKfnugKQUM=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "unpackedSize": 22984
+      }
+    },
+    {
+      "name": "minimatch",
+      "version": "11.0.10",
+      "published": "2026-11-30T19:39:15.988Z",
+      "engines": {
+        "node": "20 || >=22"
+      },
+      "dependencies": {
+        "brace-expansion": "^5.0.12",
+        "@isaacs/nonrecursive-glob-match": "^1.1.0"
+      },
+      "deprecated": false,
+      "license": "BlueOak-1.0.0",
+      "repository": {
+        "url": "git+ssh://git@github.com/isaacs/minimatch.git",
+        "type": "git"
+      },
+      "gitHead": "07a8e3dd983528cea7f9d7b47757f0e0edd17bc6",
+      "dist": {
+        "shasum": "082ab490cc2f93849ecd04eed8175060fdd7c5c8",
+        "tarball": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz",
+        "integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
+        "fileCount": 37,
+        "unpackedSize": 508671,
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/minimatch@11.0.10",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "signatures": [
+          {
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+            "sig": "MEUCIQDljvn5BrpBKObEYZmypD3rCgNAcyO58paawOq2O2a0qgIgEgPSEdJqNKcQ2CTJ/M0nHEq/rznlg5mu54x79+pgGS8="
+          }
+        ]
+      }
+    },
+    {
+      "name": "glob",
+      "version": "14.0.6",
+      "published": "2026-11-12T12:02:26.469Z",
+      "engines": {
+        "node": "18 || 20 || >=22"
+      },
+      "dependencies": {
+        "minipass": "^7.1.3",
+        "minimatch": "^11.0.5",
+        "path-scurry": "^3.0.0"
+      },
+      "deprecated": false,
+      "license": "BlueOak-1.0.0",
+      "repository": {
+        "url": "git+ssh://git@github.com/isaacs/node-glob.git",
+        "type": "git"
+      },
+      "gitHead": "908e6169a79870d8694124f197f5aa052c6cfe2a",
+      "dist": {
+        "shasum": "40f3f37b4bbd06ad274ba87be801b59dcea71164",
+        "tarball": "https://registry.npmjs.org/glob/-/glob-14.0.6.tgz",
+        "fileCount": 72,
+        "integrity": "sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==",
+        "signatures": [
+          {
+            "sig": "MEQCIB4sew5RzgHRKsVfcWmHml4GQQC8ri/oauF7IxVteaAdAiB0Ql3y/R8efhQGEtg26A1ub2TqgB3/NBmKgWUmniWjQQ==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/glob@14.0.6",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 1898653
+      }
+    },
+    {
+      "name": "js-yaml",
+      "version": "4.3.2",
+      "published": "2026-08-26T20:42:48.747Z",
+      "dependencies": {
+        "argparse": "^2.0.1"
+      },
+      "deprecated": false,
+      "license": "MIT",
+      "repository": {
+        "url": "git+https://github.com/nodeca/js-yaml.git",
+        "type": "git"
+      },
+      "gitHead": "79ca68d90f333fbe6d9e42827527e62636200191",
+      "dist": {
+        "shasum": "8e44fb14a2643c59726bb15787b5f1512cb3d3fb",
+        "tarball": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
+        "fileCount": 36,
+        "integrity": "sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==",
+        "signatures": [
+          {
+            "sig": "MEQCIHX1fhXx2YLljlMVkO3TOGmUvdJwvGlSNbQ9JmgKmvnwAiBVGFiwLAM71Y7XkvHNNa3T0jiHvADOu5gHOSphe7Qreg==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEYCIQDQAOE9N7qMq0rqJ6J+D1LhKV6XD4f8/lF1RLPkvx6XqwIhAKc27B6CGAsT69+lN4wJvaJJz8b77DeYZMl76Ru/hsPO",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "unpackedSize": 960180
+      }
+    }
+  ],
+  "transitive": {
+    "name": "path-scurry",
+    "version": "3.0.3",
+    "engines": {
+      "node": "18 || 20 || >=22"
+    },
+    "license": "BlueOak-1.0.0",
+    "deprecated": false,
+    "dependencies": {
+      "minipass": "^7.1.2",
+      "lru-cache": "^11.0.0"
+    },
+    "repository": {
+      "url": "git+https://github.com/isaacs/path-scurry.git",
+      "type": "git"
+    }
+  }
+}

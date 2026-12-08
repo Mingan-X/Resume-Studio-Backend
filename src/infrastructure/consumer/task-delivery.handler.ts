@@ -3,10 +3,10 @@ import type { IdentityPort } from '../../modules/identity/identity.module.js';
 import { ownerIdSchema } from '../../modules/identity/identity.module.js';
 import { taskDispatchSchema } from '../../contracts/tasks.js';
 import type { TaskDispatch, UsageReservation } from '../../contracts/tasks.js';
-import { syntheticCompletionSchema, ExecutionLeaseLostError, ExecutionUnsettledError } from './contracts.js';
+import { taskCompletionSchema, ExecutionLeaseLostError, ExecutionUnsettledError } from './contracts.js';
 import { TaskFailure, classifyTaskFailure } from './failure.js';
 import type { ConsumerConfig } from './config.js';
-import type { ExecutionClaim, SyntheticCompletion } from './contracts.js';
+import type { ExecutionClaim, SyntheticCompletion, TaskCompletion } from './contracts.js';
 import type { TaskExecutionStore } from './task-execution.store.js';
 import type { ExecutionLock } from './task-execution.lock.js';
 
@@ -14,16 +14,24 @@ export interface SyntheticTaskHandler {
   execute(claim: ExecutionClaim, signal: AbortSignal, budget: { reserve: (usage: UsageReservation) => Promise<void> }): Promise<SyntheticCompletion>;
 }
 
+export interface TaskHandler {
+  readonly capability?: 'job-index' | 'analysis';
+  readonly embeddingVersion?: string;
+  readonly modelConfigVersion?: string;
+  execute(claim: ExecutionClaim, signal: AbortSignal, budget: { reserve: (usage: UsageReservation) => Promise<void> }): Promise<TaskCompletion>;
+}
+
 export class SyntheticCompletionHandler implements SyntheticTaskHandler {
   execute(claim: ExecutionClaim, signal: AbortSignal): Promise<SyntheticCompletion> {
     signal.throwIfAborted();
+    if (claim.snapshot.kind !== 'synthetic') throw new TaskFailure('UNSUPPORTED_INPUT');
     return Promise.resolve({ schemaVersion: 1, kind: 'synthetic', inputHash: requestHash(claim.snapshot), completedUnits: 1 });
   }
 }
 
 export class TaskDeliveryHandler {
-  constructor(private readonly store: Pick<TaskExecutionStore, 'claim' | 'heartbeat' | 'complete' | 'fail' | 'reserveUsage' | 'markExecutionStopped' | 'cancelAtBoundary'>,
-    private readonly identity: IdentityPort, private readonly handler: SyntheticTaskHandler,
+  constructor(private readonly store: Pick<TaskExecutionStore, 'claim' | 'heartbeat' | 'complete' | 'fail' | 'reserveUsage' | 'markExecutionStopped' | 'cancelAtBoundary'> & Partial<Pick<TaskExecutionStore, 'completeJobIndex' | 'completeAnalysis'>>,
+    private readonly identity: IdentityPort, private readonly handler: TaskHandler,
     private readonly config: ConsumerConfig, private readonly locks: ExecutionLock) {}
 
   async handle(message: TaskDispatch, signal: AbortSignal): Promise<'ack' | 'deferred'> {
@@ -35,7 +43,7 @@ export class TaskDeliveryHandler {
 
   private async handleLocked(ownerId: string, message: TaskDispatch, signal: AbortSignal): Promise<'ack' | 'deferred'> {
     signal.throwIfAborted();
-    const result = await this.store.claim(ownerId, message);
+    const result = await this.store.claim(ownerId, message, this.handler.capability ?? 'synthetic', this.handler.embeddingVersion, this.handler.modelConfigVersion);
     signal.throwIfAborted();
     if (result.kind !== 'acquired') return result.kind;
     const { claim } = result;
@@ -50,6 +58,11 @@ export class TaskDeliveryHandler {
     let timer: NodeJS.Timeout | undefined;
     let heartbeat: Promise<void> = Promise.resolve();
     let heartbeatFailure: unknown;
+    const atDeadline = () => timedOut || Date.now() >= claim.deadline.getTime();
+    // A heartbeat already in flight may observe the deliberately deadline-capped lease.
+    // Only the fenced failure transaction can decide whether this token may finalize it.
+    const blockingHeartbeatFailure = () => heartbeatFailure
+      && !(heartbeatFailure instanceof ExecutionLeaseLostError && atDeadline());
     let finished = false;
     const schedule = () => {
       if (finished || abort.signal.aborted) return;
@@ -66,10 +79,10 @@ export class TaskDeliveryHandler {
       removeAbort = () => abort.signal.removeEventListener('abort', fail);
       if (abort.signal.aborted) fail();
     });
-    let execution: Promise<SyntheticCompletion> | undefined;
+    let execution: Promise<TaskCompletion> | undefined;
     let executionError: unknown, executionFailed = false;
     try {
-      let output: SyntheticCompletion | undefined, failure: TaskFailure | undefined, budgetInfrastructureError: unknown;
+      let output: TaskCompletion | undefined, failure: TaskFailure | undefined, budgetInfrastructureError: unknown;
       try {
         execution = Promise.resolve().then(() => this.handler.execute(claim, abort.signal, {
           reserve: async usage => {
@@ -79,19 +92,28 @@ export class TaskDeliveryHandler {
             abort.signal.throwIfAborted();
           },
         }));
-        output = syntheticCompletionSchema.parse(await Promise.race([execution, interrupted]));
-        if (output.inputHash !== requestHash(claim.snapshot)) throw new TaskFailure('OUTPUT_INVALID');
+        output = taskCompletionSchema.parse(await Promise.race([execution, interrupted]));
+        if (output.kind !== claim.snapshot.kind || output.inputHash !== requestHash(claim.snapshot)) throw new TaskFailure('OUTPUT_INVALID');
       } catch (error) {
         if (budgetInfrastructureError) throw budgetInfrastructureError;
-        if (signal.aborted || heartbeatFailure || error instanceof ExecutionLeaseLostError) throw error;
-        failure = timedOut ? new TaskFailure('DEADLINE_EXCEEDED') : classifyTaskFailure(error);
+        if (signal.aborted || blockingHeartbeatFailure() || (error instanceof ExecutionLeaseLostError && !atDeadline())) throw error;
+        failure = atDeadline() ? new TaskFailure('DEADLINE_EXCEEDED') : classifyTaskFailure(error);
       }
       finished = true; clearTimeout(timer); await heartbeat;
-      if (heartbeatFailure) throw heartbeatFailure;
+      if (blockingHeartbeatFailure()) throw heartbeatFailure;
       signal.throwIfAborted();
-      if (timedOut) failure = new TaskFailure('DEADLINE_EXCEEDED');
+      if (atDeadline()) failure = new TaskFailure('DEADLINE_EXCEEDED');
       if (failure) await this.store.fail(claim, failure);
-      else { abort.signal.throwIfAborted(); await this.store.complete(claim, output); }
+      else {
+        abort.signal.throwIfAborted();
+        if (output?.kind === 'job-index') {
+          if (!this.store.completeJobIndex) throw new TaskFailure('UNSUPPORTED_INPUT');
+          await this.store.completeJobIndex(claim, output);
+        } else if (output?.kind === 'analysis') {
+          if (!this.store.completeAnalysis) throw new TaskFailure('UNSUPPORTED_INPUT');
+          await this.store.completeAnalysis(claim, output);
+        } else await this.store.complete(claim, output);
+      }
       signal.throwIfAborted();
     } catch (error) {
       executionFailed = true; executionError = error;

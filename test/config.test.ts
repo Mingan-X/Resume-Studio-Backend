@@ -2,10 +2,37 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ConfigValidationError, loadConfig } from '../src/modules/config/app-config.js';
 
+await test('production business routes require explicit session mode and a precise HTTPS origin', () => {
+  const env={APP_ENV:'production',HTTP_PORT:'3000',HTTP_HOST:'0.0.0.0',TASK_API_ENABLED:'true',AUTH_ENABLED:'true',
+    AUTH_ORIGIN:'https://resume.example',DATABASE_URL:'postgresql://resume_studio_test:synthetic@127.0.0.1:55432/resume_studio_s12_test'};
+  assert.equal(loadConfig('api',env).auth?.origin,env.AUTH_ORIGIN);
+  for(const patch of [{AUTH_ENABLED:'false'},{AUTH_ENABLED:'yes'},{AUTH_ORIGIN:'http://resume.example'},
+    {AUTH_ORIGIN:'https://resume.example/path'},{AUTH_ORIGIN:'https://resume.example/'},{AUTH_SESSION_SECONDS:'86401'},
+    {AUTH_ANONYMOUS_SECONDS:'0'}]) assert.throws(()=>loadConfig('api',{...env,...patch}),ConfigValidationError);
+});
+
 await test('API configuration converts the port and excludes unrelated secrets', () => {
   const result = loadConfig('api', { APP_ENV: 'test', HTTP_PORT: '3000', API_KEY: 'private-marker' });
   assert.deepEqual(result, { role: 'api', APP_ENV: 'test', HTTP_HOST: '127.0.0.1', HTTP_PORT: 3000 });
   assert.equal(Object.isFrozen(result), true);
+});
+
+await test('resume API requires explicit local identity, project database and absolute storage root', () => {
+  const env = { APP_ENV: 'test', HTTP_PORT: '3000', RESUME_API_ENABLED: 'true', STORAGE_ROOT: process.cwd(),
+    DATABASE_URL: 'postgresql://resume_studio_test:synthetic@127.0.0.1:55432/resume_studio_s12_test' };
+  assert.ok(loadConfig('api', env).resumes);
+  for (const change of [{ APP_ENV: 'production' }, { HTTP_HOST: '0.0.0.0' }, { STORAGE_ROOT: '../escape' },
+    { RESUME_API_ENABLED: 'yes' }, { DATABASE_URL: 'postgresql://foreign:synthetic@127.0.0.1:55432/foreign' }]) {
+    assert.throws(() => loadConfig('api', { ...env, ...change }), ConfigValidationError);
+  }
+});
+
+await test('job API configuration accepts absent model settings but rejects public identity and relative secret files', () => {
+  const env = { APP_ENV: 'test', HTTP_PORT: '3000', JOB_API_ENABLED: 'true', DATABASE_URL: 'postgresql://resume_studio_test:synthetic@127.0.0.1:55432/resume_studio_s12_test' };
+  assert.ok(loadConfig('api', env).jobs);
+  for (const patch of [{ APP_ENV: 'production' }, { HTTP_HOST: '0.0.0.0' }, { JOB_API_ENABLED: 'yes' }, { JOB_MODEL_CONFIG_FILE: 'relative.json' }]) {
+    assert.throws(() => loadConfig('api', { ...env, ...patch }), ConfigValidationError);
+  }
 });
 
 await test('required and invalid configuration reports field names without values', () => {
@@ -27,6 +54,22 @@ await test('Worker needs APP_ENV but has no dependency on HTTP settings', () => 
     role: 'worker', APP_ENV: 'test',
   });
   assert.throws(() => loadConfig('worker', {}), ConfigValidationError);
+});
+
+await test('HTTP login is explicit and restricted to loopback development', () => {
+  const env={APP_ENV:'development',HTTP_PORT:'3000',AUTH_ENABLED:'true',AUTH_LOCAL_HTTP_ENABLED:'true',
+    AUTH_ORIGIN:'http://127.0.0.1:4173',DATABASE_URL:'postgresql://resume_studio_test:synthetic@127.0.0.1:55432/resume_studio_s12_test'};
+  assert.equal(loadConfig('api',env).auth?.localHttp,true);
+  for(const origin of ['http://localhost:4173','http://[::1]:4173']) {
+    assert.equal(loadConfig('api',{...env,AUTH_ORIGIN:origin}).auth?.localHttp,true);
+  }
+  for(const patch of [{APP_ENV:'production'},{APP_ENV:'test'},{HTTP_HOST:'0.0.0.0'},
+    {AUTH_ORIGIN:'http://evil.example'},{AUTH_ORIGIN:'http://localhost.evil.example'},
+    {AUTH_LOCAL_HTTP_ENABLED:'false'},{AUTH_LOCAL_HTTP_ENABLED:'yes'},{AUTH_ENABLED:'false'}]) {
+    assert.throws(()=>loadConfig('api',{...env,...patch}),ConfigValidationError);
+  }
+  const production=loadConfig('api',{...env,APP_ENV:'production',AUTH_LOCAL_HTTP_ENABLED:'false',AUTH_ORIGIN:'https://resume.example'});
+  assert.equal(production.auth?.localHttp,false);
 });
 
 await test('task API is explicit, uses the project database and refuses production or public development identity', () => {

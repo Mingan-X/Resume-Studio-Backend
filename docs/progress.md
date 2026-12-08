@@ -1,5 +1,107 @@
 # 开发进度
 
+## 2026-12-05 S3.3-T4/T6/T7/T9 本机收尾检查与清单
+
+- [性能记录](performance.md)：50次任务创建全部202且Schema有效，p50 39.01ms、p95 208.75ms、最大572.43ms，精确owner/账号/会话已清理。同次真实3份合成PDF分析均成功，各6候选/36要求；包含解析登记耗时29.264–34.462秒，24次模型/209次embedding无重试，模型22829输入/9980输出、embedding21078输入tokens，实际费用null。未把3样本当规模压测或预留金额当账单。
+- 当前锁文件许可证盘点后端395/前端354个包名，无UNKNOWN/UNLICENSED，去除本机路径并附锁文件hash的JSON已分别保存；无依赖变更，沿用同轮安全修复后的冻结安装/audit0。最终前端121/35、构建预算105055/307200字节、32文件产物检查、nginx3项通过。
+- 发布检查未通过项：node:24.22.3-bookworm-slim官方registry摘要查询连接超时，未构建未锁定镜像；本地项目Qdrant镜像Scout扫描要求Docker登录，无CVE结果；官方Trivy v0.77.0元数据可取，但发布资产与asset API下载均TLS EOF，未执行未经校验二进制。保留具体失败和待办，未改网络/TLS/账号配置，不把未扫描记为零漏洞。
+- 最终资源复核原3个owner、6份报告hash、规则hash、业务计数、Qdrant集合与Checkpoint全部和基线一致，会话0→0、原死信1条保留。已生成[前后端收尾清单](local-completion-2026-12-05.md)，不重复无变化的完整业务回归；本轮最终后端157基础、4报告专项，先前简历提交154完整集成边界分别记录。
+- 人工Rubric/语义质量/Recall@K、真实读屏、规模/账单、目标服务器及L1/L2/SocketTimeout仍待验收。无goal/子代理、无远程推送/发布/master操作。已核对全部9项服务/卷/网络归属并恢复exited；原卷/配置保留。文档160处相对链接与diff检查通过，许可证清单结构及锁文件hash核对通过，随后保存本地提交。
+
+## 2026-12-05 S3.3-T4/T6/T7/T9 本机测量与发布材料收尾启动
+
+汇总已完成的3样本真实分析、50次任务创建及前后端展示修复；更新当前锁文件许可证清单，检查本机发布镜像与生产产物。S3.3进行中；只补充实测与材料，不改变业务/评分/模型配置，不推送或发布。目标服务器尚未提供，人工评测/账单与发布门禁保留。
+
+## 2026-12-05 S2.3-T7 完整语料真实索引与重建通过
+
+- [实测记录](real-corpus-2026-12-05.md)：独立owner下重复导入100条合成JD保持同hash和100任务；两版本各100/100 SUCCEEDED，耗时190.285秒和149.803秒。全语料READY门禁、alias切换与旧集合保留通过；6组混合召回均无降级，每组6候选，两版本对应查询的候选/来源/顺序完全相同。
+- 使用真实百炼1024维和生产处理器；本次直接派发，未将TaskDeliveryHandler的ack返回值夸大为新验证了RabbitMQ ACK。全链路队列边界已由本轮154/154完整集成覆盖。没有新产品代码或依赖，未重复无变化的基础/全量测试，文档与diff检查收尾。
+- 同次3份合成PDF实际解析后分析全部SUCCEEDED，各6候选/36要求、无失败/截断/警告；重投无新增模型调用。合计24次模型、209次embedding且无重试；实际费用null。仅3样本工程测量，不是人工质量、规模压测或费用结论，S3.3后续汇总。
+- 核对任务和外部写入停止标记后，两个完整spec集合/alias、3个Checkpoint线程及本轮owner业务数据已清理。资源复核原3个owner、6份报告hash、规则hash、所有业务计数、集合/Checkpoint全部和基线一致，会话0→0、原死信1条保留。S2.3恢复待验收；人工Recall@K、原生Qdrant/目标机器对照和L1/L2仍保留，不推送、不操作master。
+
+## 2026-12-05 S2.3-T7 完整合成语料真实索引验收启动
+
+沿用本机收尾授权，对独立随机owner的100条既有合成JD进行真实百炼embedding索引、幂等导入、第二索引版本重建与alias切换/旧集合保留验证，并运行关键词/向量混合召回查询；不生成质量标签。继续沿用既有模型/embedding配置及任务预算，整次实验另加100万预留tokens、10000 costMicros、260次外部尝试、45分钟总上限，重跑也累计，不等于实际账单保证。少量合成PDF批量分析测量与S3.3记录关联；直接使用生产TaskDeliveryHandler，本次不宣称新验了RabbitMQ发布/ACK链路。S2.3进行中，完成后按清单核对停止证据并精确清理。
+
+## 2026-12-05 S3.1-T3 报告展示契约本机验证通过
+
+- ReportResponse新增presentation.results，按保存的top10给出推荐名次，并格式化总分、coverage、upperBound和逐项贡献为两位小数文本；null仍为null。投影不写入content、不重新评分，概要列表明确排除新增投影。
+- typecheck、Lint、157/157基础及4/4报告运行时/重算集成通过；集成覆盖查询、并发幂等重算、事务回滚、权限隔离、重启读回与原快照完整不变。直接读取现存6份历史报告，展示投影有效，内容/hash均不变。首次类型检查在测试变量推导报TS7022，改用现有ScoreResult类型后通过，未放宽校验。
+- 无依赖/迁移/存储结构变化；不重复上一S2.1已通过的154项全量，执行受影响真实HTTP/数据库专项。OpenAPI、文档链接和git diff --check通过，测试后业务计数/owner/规则/报告hash/Qdrant/Checkpoint均与基线一致，原死信1条保留；随后本地合并，前端随后接入；S3.1恢复待验收，人工质量/费用/目标部署不据此通过。
+
+## 2026-12-05 S3.1-T3 本机收尾：报告展示契约启动
+
+沿用维护者继续完成本机可做项的授权，补齐报告最终名次及两位小数文本；只在HTTP响应新增presentation，旧报告内容与hash保持。S3.1进行中，契约/接口/重算不变性与前端F2.4接入随后验证；无评分政策调整、无迁移或模型调用。
+
+## 2026-12-05 S2.1-T8/T10 简历展示元数据本机回归通过
+
+- 上传、列表和版本详情增加displayName/parseStatus。名称仅用于显示，去除路径及控制字符、按UTF-16有界保存，中文multipart按UTF-8接收；存储键继续由服务端生成。幂等重放保留第一次名称，旧数据null、不回填；列表状态按真实解析产物给出PARSED/UNKNOWN。
+- 新迁移只增加nullable列及非空约束，已执行generate、validate、deploy、重复deploy与status（33项迁移、无待执行）；原不可变触发器仍拒绝修改版本及名称。部署顺序为迁移/后端在先，前端契约消费在后；回退旧应用时保留列和历史数据。
+- typecheck、零警告Lint、156/156基础、154/154完整集成通过（0失败/跳过，完整命令748.875秒）。专项覆盖中文文件名、改名重放、历史null/缺解析产物、所有权、文件补偿与不可变版本。OpenAPI一致性、194处文档链接与git diff --check通过；3个原owner、6份报告hash、规则hash、全部业务计数、Qdrant集合与Checkpoint计数均和基线一致，会话0→0、原死信1条保留。证据位于忽略目录data/local-completion-20261205。
+- 启动辅助归属检查首次Docker查询超时，随后显式启动本项目9项服务并重新核对全部容器/服务/卷/网络通过；不将首次失败改写为成功。人工质量、目标服务器及既有L1/L2不在本次通过范围。S2.1恢复待验收，不推送、不操作master。
+
+## 2026-12-05 S2.1-T8/T10 本机收尾：简历展示字段启动
+
+按维护者“处理本机能做的项目”和继续跨仓库指令，细化既有上传/列表/详情任务，先完成显示名与真实解析状态，再依次完成S3.1报告展示、S2.3完整语料索引、S3.3本机测量和发布材料检查。S2.1进行中；字段只扩响应，新上传保存清理后的名称，旧值null、状态由真实解析产物决定，保持幂等/所有权/存储名兼容。不增加模型、服务商或评分政策，不推送远端。
+
+## 2026-12-05 S2.4-T7/T9/T10 analysis-v4修复与真实复验通过
+
+- 新版语义MATCH直接使用当前授权文档的完整脱敏sources，不传ParsedResume，阻止把结构化抽取遗漏误当证据不可用；明确技术知识、实际动作和场景边界，reason避免内部映射推测。v1/v2/v3保持原请求和提示，EXTRACT/PROFILE沿用v3协议；阈值/评分/资格/预算/引用校验未放宽。详细证据见[修复记录](repair-2026-12-05.md)。
+- typecheck、Lint、构建、155/155基础、OpenAPI、154/154完整集成通过，0失败/跳过、775.816秒；新增5项匹配专项覆盖四版兼容、抽取遗漏/证据缺失、数值阈值和非法编号修复失败。最终提示词补充后重建/Lint、18项相关单元及3项完整业务图专项通过，保留全量与专项时间先后边界。
+- 首次真实候选运行已修复CI误判，但仍把技术自述当实际存储场景，按原断言失败保留。补充通用动作/场景约束后，3组真实正反样本各1次调用通过：原CI证据met、移除后unknown、明确Kafka否定unmet/未提Kubernetes unknown；PostgreSQL场景不再无据met。合计输入1799/输出580 tokens、费用未知；不当作人工准确率。
+- 本机配置新版本local-analysis-20261205-v4已启用，旧配置备份在忽略目录，模型/embedding/预算未变。真实页面任务8eb865eb-213b-491f-be17-a6a733c0bdee为SUCCEEDED、4条DONE、执行记账22092ms；CI采用PDF第3页0–15，PostgreSQL为partial，岗位按原政策待核实。
+- 原报告41fcfa40-3daf-4b51-9394-c43085e7fd96、调权报告a3ea0154-bdbc-4413-b9d9-fb73b9ba0ebf保留，原hash及预算不变、重算无新增模型预算；刷新/历史/退出通过。旧误判报告hash保持，只有新分析与2份报告增加；7个临时角色及子进程退出，业务/观测容器恢复停止，原死信保留。
+- 同轮依赖安全问题已分别由后端b4745db、前端ffd281a修复，冻结安装与audit归零，前端119/35回归通过。268处本地文档链接/章节、前端修改文档格式和两仓库git diff --check通过。S2.4恢复待验收，人工Rubric/质量/读屏、规模与实际费用、目标环境/OS审计、L1/L2仍保留；未重复无关备份回滚、未启动原生Qdrant或清空死信做broker演练。未推送、未发布、未操作master/main，无goal或子代理。
+
+## 2026-12-05 S2.4-T7/T9/T10 匹配证据误判修复启动
+
+按维护者修复指令，在feature/s2.4-match-evidence-fix-20261205增加analysis-v4。语义MATCH直接使用本次文档全部脱敏原文sources，不再传入ParsedResume，明确缺失结构化字段不限制原文证据、没有反证不能作为满足证据。阈值计算仍使用原代码与冻结日期；EXTRACT/PROFILE保留v3行为，旧v1/v2/v3按冻结版本继续处理。阶段进行中，回归和真实模型复验结果随后追加；不改旧报告、评分政策或验证标准。
+
+## 2026-12-05 S3.3-T6 后端安全修复回归通过
+
+- cross-spawn定向覆盖7.1.1、minimatch定向覆盖11.0.10；直接依赖未变，锁文件由pnpm生成，冻结安装108.379秒通过。官方registry元数据及许可证/引擎/peer核对见[依赖审计](dependency-audit.md)，没有忽略告警或放宽peer策略。
+- audit所有等级0；typecheck、Lint、150/150基础、构建、OpenAPI一致性、154/154完整集成通过，0失败/跳过，集成721.027秒。测试前后3个owner、4份报告、规则hash、业务计数、Qdrant集合和Checkpoint计数一致；会话0→0，原死信1条保留。
+- 前端定向修复已冻结安装、audit归零并通过glob/EditorConfig/格式化兼容专项，前端完整回归另由F3.2记录。两条跨主版本仅限开发工具父依赖路径；首次辅助HTML检查误把inline span当作块级换行，明确inline配置后通过，产品测试未改。
+- S3.3恢复待验收，仅解除本轮后端npm安全告警；匹配质量缺陷转S2.4独立分支继续，人工质量/目标部署/镜像OS审计和L1/L2未解除。本阶段未新增包种类、未重跑不涉及的备份演练/真实性能；未推送或操作master。
+
+## 2026-12-05 S3.3-T6 验收安全告警修复启动
+
+维护者明确要求修复本轮发现的匹配误判与依赖漏洞。本阶段先处理S3.3-T6依赖审计，在feature/s3.3-security-fix-20261205定向覆盖cross-spawn 7.0.6→7.1.1、minimatch 11.0.9→11.0.10；官方registry元数据、版本引擎和许可证已核对，冻结安装与回归进行中。此前验收记录已合并本地develop，未推送或操作master；S2.4匹配修复将按独立阶段分支执行，旧失败证据保留。
+
+## 2026-12-05 S3.3-T3/T4/T5/T6/T9 本机统一验收：工程回归通过，总体未通过
+
+- 维护者指示开始验收，并明确“先完成本机验收，目标服务器稍后提供”。基线后端ab7054c、前端d5fbaea，分别在feature/s3.3-acceptance-20261205和feature/f3.2-acceptance-20261205记录；业务源码、依赖及锁文件未改。各阶段保持待验收，完整矩阵见[本机验收记录](acceptance-2026-12-05.md)。
+- 复用同会话同提交当日typecheck、Lint、构建、150/150基础测试与OpenAPI通过记录；本轮Prisma validate/status通过，32迁移已应用。既有构建产物按完整test:integration的环境和glob串行执行154/154、0失败/跳过、780.337秒；Docker只读归属代理专项1/1通过。
+- 隔离备份恢复通过：45张业务表、4张Checkpoint表、文件与RabbitMQ定义核对，runId=677414f9-e192-42d0-929d-58422e28d35d，cleaned=true。50次创建任务测量失败0，p95=197.22ms、最大549.39ms；单并发、合成输入，不含模型/TLS执行，不作为生产保证。
+- 前端typecheck、Lint/格式、119/119单元组件契约、构建、首屏104822字节gzip/307200预算、32文件产物检查、35/35 UI、15/15真实后端冒烟、nginx3/3及A→B→A回滚通过。HTTPS账号/会话/临时数据清理获runner确认；人工读屏仍未执行。
+- 真实页面新建三页合成PDF和合成JD，经PackyAPI建议、逐条确认发布、百炼索引、冻结范围和analysis-v3产生SUCCEEDED任务c5b96131-7c15-479f-9cba-8e8f46a4c5a8，12节点及4条要求DONE，elapsedMs=24948。报告37cd065c-7b1a-477b-8950-c12894a6b5c8与调权报告37bcc9c6-2106-4f0c-9c97-825f19e9945f保留；原hash、预算不变，刷新/历史/退出通过。预算token/cost不当作真实账单。
+- 发现S2.4-T7/T9质量阻塞：第3页明确写自动化测试与持续集成，PROFILE引用该证据，MATCH却以parsed未引用source为由判unknown，导致硬门槛pending。源码没有这一限制；保存现场，不改历史报告或以重复跑通替代失败。另记录PostgreSQL技能推断为met的人工复核点。
+- 依赖审计失败：后端1 critical/2 high/1 low，前端1 critical/5 high/4 moderate/1 low；关键公告经官方GitHub API核对，路径与处置边界见[依赖审计](dependency-audit.md)。本次未接受风险、未升级依赖，安全验收不通过。
+- 数据基线：隔离测试后owner/业务表/报告hash/规则hash/Qdrant集合/Checkpoint计数一致，唯旧authSession从1变0；已有匿名入口会清除过期会话，但未事先采集旧会话到期时间，不声称所有会话未变。真实页面新增合成数据保留供缺陷复核，旧成功/失败数据与1条原死信保留。
+- 未执行：broker重启因原死信非空不满足fixture预检；原生Qdrant未启动；人工标注/Recall@K/Rubric审核/读屏、完整真实语料与费用、目标部署/3+2回归、冷安装/远端CI仍未完成。Docker冷启动API500、一次PG连接超时及浏览器等待超时保留，未解除L1/L2/SocketTimeout。
+- 辅助证据脚本的接口误用和文件名冲突已修正并重新核对，未改产品断言。原始日志与截图仅在忽略目录data/acceptance-20261205。修正文档过时状态，283处本地文件/章节链接、前端修改文档格式与两仓库git diff --check通过；7个应用角色及本轮子进程已核对退出，项目业务/观测容器恢复停止状态。本轮无goal、子代理、密钥/真实简历/原始trace提交，未推送、未合并稳定分支、未发布。
+
+## 2026-12-04 S2.4-T4/T5/T7/T9 多页简历与真实页面报告
+
+- 在真实浏览器上传三页合成PDF并核对解析原文后，analysis-v2仍出现引用位置失败。analysis-v3将模型输出限定为当次输入中的证据编号，后端按当前文档映射回完整EvidenceRef，再做结构、所有权、逐字及状态校验。v1/v2继续走原路径，任务配置显式版本化，未知编号拒绝。
+- 浏览器实际完成HTTP登录、PDF上传、真实JD建议与逐条确认、发布、真实百炼索引、语料冻结、分析、报告、证据展开、调权重算、刷新、历史及退出。成功任务53521770-2526-443d-90c1-3e95d345be2c使用analysis-v3，SUCCEEDED且四条要求全部DONE。报告展示3个已评估维度和3个unknown，未用缺失信息补等级。
+- 原报告9f9351b9-0ead-42cd-b309-8654977030bc，调权版本607e595e-9d9b-4bc3-b5a6-64a15d4a4425。数据库核对原报告hash不变，重算前后任务预算完全一致、无新增模型调用。安全摘要在忽略目录data/local-browser-acceptance.json。旧失败任务保留，合成账号/简历/JD/报告保留供维护者检查。
+- 本地配置已补齐analysis.local.json、index-target.local.json、账号规则与存储，启用development回环HTTP登录和analysis-v3。启动/停止脚本及说明位于忽略目录data/start-local.ps1、data/stop-local.ps1、data/local-runtime.md，账号口令在data/local-account.json；凭证未纳入Git。
+- 验证通过typecheck、Lint、150项基础测试、OpenAPI检查、13项抽取/模型/画像专项，最终完整集成154/154。集成包含v3完整流程、v1预算边界、HTTP及HTTPS认证、历史恢复、幂等与故障窗口。前端119项单元/组件、构建、真实浏览器流程通过；35项页面回归首次34通过、登录页axe超时，原期限下单独复测通过，详见前端progress。
+- 仍待验收的范围为人工质量与Rubric审核、大样本模型稳定性、真实费用、目标部署和性能限制解除。成功合成样本不作为模型准确率。配置预算是本机验收参数，供应商费用未知。
+
+## 2026-12-04 S2.2-T7/T8 JD 真实页面抽取修复
+
+- 真实岗位页面暴露模型自行给出的字符区间与引用长度不一致。jd-extract-v2 改为模型选择输入中的 sourceRefId，后端映射为预计算的脱敏原文引用，再执行原有严格校验。未知证据编号拒绝，建议不修改岗位草稿。
+- 响应 promptVersion 枚举同时接受 v1/v2，先同步前端契约再重启后端；其余响应字段沿用原契约。前端建议调用等待窗口改为125秒，以容纳本机模型120秒总期限，关闭自动重发。真实页面成功得到四条要求并逐条确认，岗位发布后真实百炼索引 READY。
+- typecheck、Lint、149项基础及OpenAPI检查通过；最后的编号选择调整后重新构建，抽取相关7项和真实岗位API6项专项通过。前端新增20秒响应等待回归通过。后续多页简历分析仍暴露证据位置问题，按S2.4继续修复。
+
+## 2026-12-04 S3.2-T1/T2 本机 HTTP 登录
+
+- 维护者指出本机开发不应强制配置 HTTPS。本轮增加显式 AUTH_LOCAL_HTTP_ENABLED，仅允许 APP_ENV=development、API 监听回环地址和精确的本机 HTTP Origin。使用独立 resume_dev_session Cookie，保留 HttpOnly/SameSite/CSRF、会话轮换、所有权与退出撤销；默认和生产配置继续使用 HTTPS 及 Secure Cookie。
+- 已通过 typecheck、Lint、149 项基础测试、OpenAPI 检查，以及 HTTPS/本机HTTP登录和生产会话身份隔离的 3 项真实数据库专项。浏览器在 http://127.0.0.1:4173 实际登录并上传合成PDF成功，三页解析文本逐页核对完整。
+- 本轮本地 .env 已配置 analysis-v2、真实 PackyAPI/百炼、索引目标、账号、存储目录与 API 开关。合成账号密码只保存在 Git 忽略的 data/local-account.json，实际页面、报告与重算验收继续按 F3.2-T2 执行。
+
 按时间倒序记录每个阶段或任务的完成情况与验证证据。阶段定义与状态总表见[开发计划](development-roadmap.md)。
 
 记录规则：
@@ -7,6 +109,1098 @@
 - 每条记录写明日期、阶段/任务编号、分支或提交、完成内容、执行的检查及结果、未执行项及原因。
 - 只记录实际运行过的检查。验证结果只代表当时的环境，不能推广为其他平台或生产环境已验证。
 - 已有记录不改写；发现错误时追加更正记录。
+
+## 2026-11-28 S3.3-T9发布文档收尾，阶段待统一验收
+
+T1–T7可执行开发与本地验证完成，T8及原有真实模型/人工/目标服务器项目按既定授权延后，S3.3标待验收。同步README、架构、部署、测试、认证、路线图及[前端恢复交接](handoff-frontend-s33.md)，校正当前Qdrant15秒请求上限与历史L2原5秒性能目标的区别；原进度失败记录未改写。阶段任务已分提交保存，按授权随后--no-ff合并develop并推送阶段分支/develop；master保持不动，前端恢复消息携带实际合并SHA。
+
+最终检查：typecheck、零警告Lint、构建、OpenAPI一致性、Prisma generate/validate/32迁移状态通过；基础145/145、78.602秒，完整153/153、838.940秒，0失败/跳过；broker重启专项、隔离恢复、真实Docker CLI归属检查、就绪探针及本地创建性能均有前述记录。文档本地文件/章节/命令引用与git diff --check通过。资源核验data/s33-final-resources.json：41张业务/诊断表无测试残留、两个原主体保留，scoring-v1/rubric-v1 hash不变，4条队列ready/unacked/consumer均0、Qdrant集合与Checkpoint数据空；本轮恢复容器均已移除，备份副本在忽略目录保留。
+
+未执行及原因：真实模型/embedding Key与人工标注未提供，因此不生成质量、真实费用/耗时或正式向量重建结果；目标服务器未提供，Docker Hub元数据获取又受网络阻塞，因此镜像digest/构建、nginx/TLS/Linux运行、目标恢复回滚和连续3+2回归未验证。SocketTimeout/L1/L2及一次初始就绪503原因未确认，历史失败保留；不把本轮通过称为根治。原生6333未启动对照，未擅自启停。没有goal工具、子代理、并行安装/构建/测试、密钥/真实简历/原始trace提交或对其他项目实例的操作。
+
+## 2026-11-28 S3.3-T8按授权延后目标回归
+
+维护者尚未提供目标服务器，T8按路线图既定边界延后。已准备目标硬件/镜像/代码版本记录、基础3次/完整2次、默认Docker Qdrant原5秒创建性能及TLS/回滚检查清单，未实际运行目标回归，也未解除L1/L2或SocketTimeout。当前本机145/145和153/153不能替代目标环境的连续回归；镜像digest/构建本轮另有Docker Hub网络阻塞，不冒充部署验证。
+
+本提交只补充路线图执行说明与进度，文档链接/结构检查通过；不重复运行刚通过且源码未变的基础/集成测试。该既定延后项不阻止后端开发部分合并develop与恢复前端，但阶段仍需维护者统一验收。
+
+## 2026-11-28 S3.3-T7部署准备与本地验证
+
+增加Linux单机Compose应用模板、Dockerfile、同源TLS/nginx/前端静态目录、私有env/JSON/证书挂载及七类固定角色监督；保留既有loopback端点和原归属检查。API/Worker不挂Docker socket，只有独立只读元数据代理持有，拒绝变更、其他项目、Env/日志输出。新增可选/ready检查数据库与两条业务队列，/health语义不变；Schema/API/OpenAPI/测试同步。发布/对账仍显式单owner配置，生命周期必须监督运行，未扩大为自动多账号调度。
+
+真实Docker CLI经过代理执行原PostgreSQL/RabbitMQ/Qdrant/全部Langfuse归属检查通过（data/s33-deployment-local-second.log）；就绪HTTP断连/503/恢复/存活独立专项通过（data/s33-readiness-isolated.log），最终完整153/153中该用例再次通过。基础145/145、typecheck、零警告Lint、构建及OpenAPI一致性通过；监督器拒绝__proto__非法角色且返回结构化码。Compose config --quiet在显式syntax-only文件下通过，未启动模板服务。
+
+首次部署专项0/2：就绪Schema漏兼容原heartbeat=10，Docker filters漏兼容CLI的布尔map格式；按实际配置/请求修正而不放宽端点/权限。随后代理通过，但就绪首次健康探针出现一次503；直接真实PG/AMQP检查及原断言独立复验、完整集成均通过，未捕获该次依赖拒绝根因，不将其认定为SocketTimeout、稳定性已修复或生产验证。两次失败日志原样保留。
+
+Docker Hub三次镜像元数据查询因连接失败退出，当前无Node/docker-cli/nginx本地镜像；未验证新镜像digest、Dockerfile构建或nginx -t，不使用任意镜像替换或修改全局网络。Linux信号/host networking、目标TLS/浏览器、真实模型配置与服务器部署按原授权留待统一验收。模板中的镜像占位符不能直接发布，真实Key/管理员凭证未写入库；详情见[发布运维](release-operations.md)。
+
+## 2026-11-28 S3.3-T6安全修复与许可证审计完成
+
+pnpm audit首轮5 high/4 moderate，全部来自undici7.29.1及effect3.20.0。按官方registry公告修复范围定向覆盖7.30.1/3.22.1，生成锁文件后冻结安装成功（3分57.7秒）；直接依赖和严格peer策略不变。复查audit退出0、全部级别0，未使用忽略列表或接受未修复高危。两次许可证盘点均395条，EPL/BSD/双重与组合许可另核对发布包文本并记录源码来源，详见[依赖审计](dependency-audit.md)。原始本地路径/报告不入库。
+
+最终工作树（含同期T7工程变更）typecheck、零警告Lint、构建通过；基础145/145、78.602秒（data/s33-unit-verified.log），完整集成153/153、838.940秒（data/s33-integration-final.log），0失败/跳过。Prisma7.10.1 generate/validate/status通过，现有32条迁移已应用，无新迁移。OpenAPI一致性通过。未验证目标Linux镜像/OS组件CVE、真实模型/embedding及新机冷安装；pnpm audit0只代表本次registry已知npm公告，不解除SocketTimeout/L1/L2或证明生产安全。
+
+## 2026-11-28 S3.3-T5隔离备份恢复通过
+
+增加backup:drill与[备份恢复/回滚步骤](backup-recovery.md)。本地最终runId=7db8f66e-abc3-40a1-b041-257b2d6ecb72通过：业务库45张表、Checkpoint库4张表逐表行数/规范行hash一致，官方合成图41→42及本轮关系数据随备份恢复；LocalStorage合成文件恢复SHA-256一致，RabbitMQ definitions导入隔离实例后逐条匹配。两个目标复用来源镜像ID，network=none、仅tmpfs、无共享卷，串行建立并核验移除；源实例未被覆盖。本轮owner/Checkpoint已精确清理，manifest cleaned=true，归档与合成文件副本保留在忽略的data/s33-restore目录。
+
+首次9e430661在文件复制阶段失败：新存储已创建files/staging目录，errorOnExist拒绝覆盖；改为只复制精确UUID子目录，保留新目录归属标记。第二次cb6131b0业务/Checkpoint/文件均通过，但隔离RabbitMQ的.erlang.cookie报eacces而启动失败；目标tmpfs改用从同镜像核验的服务UID/GID，启动及管理命令统一服务身份。两次失败清单均cleaned=true，未删现有卷/数据库/配置，未提高超时。第三次日志data/s33-t5-restore-third.log、退出0。
+
+官方PostgreSQL16 pg_dump文档已核对；工具使用原项目归属检查并补充网络核验。该脚本最多64MiB归档缓冲，仅用于本地演练，不作为生产流式备份工具。角色/ACL恢复、目标服务器演练、真实embedding从SQL重建Qdrant、Langfuse完整灾备和正式RPO/RTO仍按文档/原授权待验收；不以tmpfs目标代表真实磁盘性能。依赖安全修复后的阶段完整回归随后执行。
+
+## 2026-11-28 S3.3-T4本地创建性能
+
+增加带真实production会话/CSRF/HTTP/数据库的performance:tasks。1份合成简历、1条JD，并发1，预热5次后50次新幂等键请求全部202且Schema通过；p50=38.60ms、p95=49.81ms、最大105.15ms、均值38.76ms。核对56个分析及56条分析Outbox，未调用模型/embedding/消费者，精确owner与账号/会话均清理。环境、分母、nearest-rank算法和局限见[性能记录](performance.md)，本地manifest c8bfbcd1-6dd6-4f40-85ba-42a50e418edb cleaned=true。
+
+脚本通过类型构建/Lint并实际执行（data/s33-t4-performance.log）。基础回归沿用本轮142/142，新增性能fixture不改变业务代码；阶段末另执行包含部署变更的完整回归。真实分析耗时/token/费用与目标环境性能按原授权延后，不能用本轮创建数据解除L1/L2或SocketTimeout。
+
+## 2026-11-28 S3.3-T3故障注入与broker专项复验
+
+新增test:faults串行矩阵，复用全部架构§6.3窗口现有断言，并增加真实PostgreSQL连接中断后的0 ACK/同输入重投、真实Qdrant断连的显式关键词降级与恢复、模型返回后保存失败的重复调用/持久预算，以及主动RabbitMQ重启后的确认消息重投。仅操作本项目，broker实验补充精确网络标签/成员校验与UUID清单；不改超时/业务重试/断言。
+
+基础142/142、83.999秒通过；故障矩阵首轮69/70、493.710秒（data/s33-t3-faults-second.log）。broker失败的清理异常为quorum队列不支持queue.delete(ifUnused)，掩盖了该轮主路径结果，不能宣称该轮完成重启。核验唯一清单队列为空且无consumer后精确清理；新fixture使用专属授权交换机、显式consumer检查及聚合失败记录。独立broker复验1/1、78.949秒通过（data/s33-t3-broker-fixed.log），真实重启同一实例、同messageId redelivered后ACK，清单cleaned=true。原失败保留，其他69项通过不代替后续阶段完整回归。
+
+串行typecheck/Lint/构建已通过。过程中一次后续性能fixture漏account.id导致build失败、两次新增脚本/清理Lint问题均已修正，未触及业务校验。所有模型仍为显式工程fixture；真实收费、人工质量、目标环境与L1/L2解除未执行，SocketTimeout未知问题保留。原生Qdrant6333未启停，前端尚未恢复。
+
+## 2026-11-28 S3.3-T2质量指标与输入校验
+
+增加evaluation:quality离线脚本，计算引用位置/语义有效率、结构化正确率与字段覆盖、逐要求混淆矩阵/执行覆盖、unknown precision/recall、Recall@K和已知费用/token。数据/输出hash绑定，要求完整人工标注、全部冻结候选要求与全语料相关性，拒绝重复、缺失、降级、伪造provenance声明值和越界成员；声明真实性仍由维护者审核。未执行要求与未知费用不填零或冒充unknown。
+
+串行typecheck、零警告Lint、基础142/142、85.852秒通过（data/s33-t2-unit.log）；新增3项仅使用不落盘的算术fixture。无真实模型/人工标注，因此未执行质量报告命令，不提供准确率、费用或上线阈值。无依赖/持久化/API变化，真实服务集成不适用。T1已保存8404ffe，T2按任务保存，S3.3继续进行中。
+
+## 2026-11-28 S3.3-T1合成评测集与标注说明
+
+分支feature/s3.3-release-readiness从develop=4b3f4a3创建，S3.3进行中。新增离线可重复生成的20份中文合成简历与100条既有合成JD、来源/授权声明、覆盖说明、严格Schema、内容hash及人工标注流程。实际生成data/evaluation-zh-v1.json，datasetHash=0962f103b45305b6aa499dddea2d118bde6711803d0ab556c0faac534589bd56；文件不导入业务库，拒绝覆盖既有输出。生成器源码保存完整数据定义。
+
+串行typecheck、零警告Lint通过，基础139/139、115.538秒（data/s33-t1-unit.log）。无新增依赖/迁移/API，不运行真实服务集成。人工标注与模型质量按授权延后，coverage不是标签。所有goal工具禁用；没有子代理、并行构建/测试或前端恢复。内置会话目录只读诊断成功，原生工具随后已暴露，未改本地配置。
+
+## 2026-11-28 S3.2合并推送完成
+
+T4=314cb7d、T5=427bf9a、T7=f147147已--no-ff合并develop=9ca226fa1039caf08e3d5c6f27ac553105e3b40c并推送，origin/develop一致，远端feature/s3.2-identity-lifecycle保留；合并树与最终151/151验证树一致，工作区干净。阶段待统一验收，不操作master。本条仅补记实际交付；下一步从更新develop新建S3.3会话，按handoff-s33继续全部后端可执行任务，完成后恢复指定前端会话，全部会话禁止goal模式。
+
+## 2026-11-28 S3.2-T7阶段文档与交接提交
+
+T4=314cb7d、T5=427bf9a已本地保存；T7同步README/架构/部署/路线图/所有权/测试与handoff-s33，阶段待验收，禁止goal模式写入工程约定。最终资源核验为测试实体0、队列0、集合空，规则hash保持；OpenAPI一致性通过，本轮文档245处链接及新文档链接检查通过，最终diff检查通过。准备按授权--no-ff合并develop并推送，随后仅启动S3.3后端新会话；前端指定会话已核对存在且idle，尚未恢复，需等全部后端开发完成。
+
+## 2026-11-28 S3.2-T5删除执行器与接口收尾
+
+T4持久模型/到期扫描/屏障已保存314cb7d，T5补齐跨存储执行器、显式once/watch、真实会话请求/查询及前端契约，账号保留；文件/Checkpoint/Qdrant/trace真实专项与完整报告产物删除均通过，共用最终基础138/138、完整151/151。所有版本化历史/未知停止边界按data-lifecycle保留；没有启用后台自动清理现有开发数据。任务提交只是保存工程结果，阶段仍待维护者统一验收。
+
+## 2026-11-28 S3.2-T4/T5/T7收尾通过，待统一验收
+
+最终完整test:integration151/151、811.990秒（data/s32-lifecycle-integration-final.log），0失败/跳过；基础138/138、68.775秒，最终文件/观测/契约专项15/15、37.774秒，真实trace专项1/1、17.670秒，扩大数据库/图/删除/对账专项15/15、131.688秒。类型、零警告Lint、OpenAPI生成/一致性及32条迁移generate/validate/重复deploy/status通过。首轮147/151、观测冷启动失败及旧SocketTimeout完整保留，本轮通过不代表根因修复或目标环境L1/L2解除。
+
+T4实现账号范围的简历上传30天到期扫描、持久请求/步骤、fair checkedAt轮转、DB写入屏障及历史停止/清单保护；T5实现全部业务删除保留账号、取消后等待安全停止、精确文件/全部图线程/owner向量/可确认trace删除、故障重入和真实会话API；T7闭合Schema/OpenAPI/部署/测试/所有权与新会话交接。无新增依赖，不重复冻结安装。真实模型/人工质量/原生Qdrant手动未启用/目标服务器验证按原安排延后。
+
+32条迁移未修改原规则，清理只对本轮合成owner/线程/文件/集合/trace执行。完成后资源核验见data/s32-lifecycle-resources.json：账号/会话、删除请求/步骤、资源操作/trace/图线程与全部业务测试实体0；四正式队列ready/unacked=0、Qdrant集合空，原开发及基础设施主体保留，scoring-v1/rubric-v1 hash保持。阶段标待验收，接下来按任务提交及--no-ff合并推送，再创建S3.3新会话；master和前端未修改。
+
+## 2026-11-28 S3.2扩大定向复核15/15
+
+补充对账Worker诊断与旧账号历史保护后，typecheck、Lint、build通过；analysis-runtime、reconciliation、lifecycle三个文件15/15、131.688秒通过（data/s32-lifecycle-diagnostic-final.log）。上轮无法启动事务与worker failed本次未复现，未修改3秒连接/5秒SQL与事务上限或重试，不声称已定位根因。第32条迁移已部署；最后部署重复性/OpenAPI一致性和最终完整集成继续验证。所有旧失败保留，不以定向结果代替完整结果。
+
+## 2026-11-28 S3.2首次完整生命周期回归147/151
+
+test:integration完成147通过/4失败/0跳过、836.323秒（data/s32-lifecycle-integration-full.log）。失败为analysis-runtime小候选子用例在真实索引任务claim启动事务时报“Unable to start a transaction in the given time”，reconciliation活进程锁子用例收到worker failed，以及各自父测试；新生命周期、真实trace删除、会话API与原Checkpoint恢复均通过。不能将未诊断的failed直接认作SocketTimeout，已给对账fixture加入同样白名单socket诊断，类型/Lint/build后定向核验。旧完整结果保留。
+
+复核发现迁移前账号即使无analysis attempt也可能留下旧JD建议trace，新增第32条迁移将已有账号标历史不完整，新账号默认完整；清理时明确等待，真实开发/系统主体仍不自动清理。当前测试账号已精确清理，迁移不会重置正式业务数据；增加对应历史账号拒绝测试。没有新增模型调用、服务重试或放宽断言。
+
+## 2026-11-28 S3.2真实trace删除通过，进入完整集成回归
+
+原等待失败之后九项服务均达到healthy；真实Langfuse登记→可读→DELETE→observations为空的专项1/1、17.670秒通过（data/s32-lifecycle-trace-real.log）。失败时保留登记和删除意图的设计未放宽，异步首次空结果不算删除成功。最终文件/观测/契约专项15/15、37.774秒通过（data/s32-lifecycle-unit-verified.log），typecheck、Lint通过；完整test:integration已启动（data/s32-lifecycle-integration-full.log），结果另记。
+
+## 2026-11-28 S3.2基础回归与观测Worker等待
+
+基础138/138、68.775秒通过（data/s32-lifecycle-unit-full.log），文件删除崩溃恢复8/8、3.896秒通过；31条迁移重复deploy/status通过。观测第二次启动时Web已healthy，但Worker未在原4分钟窗口就绪，命令返回失败；只读检查显示Worker running、OOMKilled=false、CPU仍有活动，近期日志没有新error。保留进程继续初始化，不修改4分钟窗口或直接宣称就绪。后续真实trace与全量检查待健康确认；用户仅豁免原SocketTimeout，不以此覆盖其他行为错误。
+
+## 2026-11-28 S3.2观测依赖冷启动记录
+
+显式observability:up首轮因langfuse-clickhouse健康等待耗尽返回失败，web/worker未启动；随后只读核验该容器running/healthy、OOMKilled=false，原持久卷未重建。按已就绪依赖再次启动web/worker继续真实trace检查；不修改健康阈值、原请求超时或吞掉首轮失败。此时主机可用内存约3346MiB，与上次极低内存场景不同，不能混同SocketTimeout根因。
+
+## 2026-11-28 S3.2-T4/T5实现与扩大专项通过
+
+实现删除请求/步骤与checkedAt轮转、30天到期扫描、DB owner写入屏障、逐任务停止证据核验、历史线程登记、账号保留和跨存储删除；外部调用与事务分开，失败保留持久步骤，累计尝试/总期限不因重启重置。首轮真实数据库/文件/Checkpoint/Qdrant专项1/1、72.225秒通过（data/s32-lifecycle-targeted.log）；扩大报告revision/评分/排名删除和真实登录接口后5/5、143.252秒通过（data/s32-lifecycle-expanded.log）。上传补偿失败与Qdrant写入丢失回复保留未停止记录；保留期限等待活动任务完成，不中断既有分析。
+
+31条迁移generate/validate/deploy通过，类型/Lint通过；观测登记失败不影响业务但不导出无归属span，Langfuse删除先持久确认曾可读与提交，再验证observations为空，尚未可见不会误判删除。观测/契约专项7/7、1.754秒通过，真实Langfuse专项与完整阶段回归仍待完成。无新增依赖，未改变全局WSL/内存/代理配置；所有清理仅作用本轮测试owner及精确资源。
+
+## 2026-11-28 S3.2继续收尾授权
+
+维护者明确将未确认SocketTimeout作为已知问题记录，不再阻塞后续开发，授权完成S3.2并在阶段结束后新开会话按路线图继续后端；全部后端开发完成后恢复指定前端会话01a218e5-774c-71e3-b816-3d737a491283。所有会话禁止goal模式；内置工具缺失可自主修复。已发现所需原生会话工具，当前无需修复。开始T4/T5：持久删除请求/步骤、到期调度、阻止新任务、确认安全停止、全部存储清理与可恢复验证，保留账号。其他故障不借此豁免。
+
+## 2026-11-28 S3.2-T7根因排查收尾：诊断增强通过，未宣称根治
+
+最终typecheck、零警告Lint通过，基础136/136、103.086秒（data/s32-socket-diagnostics-unit.log）；checkpoint-fence、checkpoint、tasks三个真实数据库集成文件22/22、31.567秒通过（data/s32-socket-diagnostics-integration.log），0跳过。新增套接字诊断单元核对成功/拒绝、字节与隐私边界，原产品配置/服务期限/重试和恢复断言未改。文档文件/锚点与diff检查通过后保存本地诊断提交，不合并/推送阶段。
+
+data/s32-socket-final-state.json确认任务、attempt、事件、收据、Outbox、产物与合成索引目标均0；原开发/基础设施owner及scoring-v1/rubric-v1 hash保持。三业务服务healthy，六观测服务停止，未操作其他项目。明确未执行完整九服务集成：本轮观测启动导致主机可用内存约79MiB及Docker预检超时；原完整146/149和SocketTimeout根因待捕获状态保留。没有把冷启动超时或资源压力自动等同原亚秒级套接字故障，未解除L1/L2或推进T4/T5。
+
+## 2026-11-28 S3.2-T7负载对照：确认资源抖动，原SocketTimeout未复现
+
+恢复Docker引擎及本项目PostgreSQL后原恢复专项5/5、23.207秒通过。两批100轮双连接只读探针共400条连接成功，两批30新进程/正常退出与强杀交替共60轮成功；没有新P1008。完整观测profile启动时主机可用内存最低约79MiB、归属预检超时；重新核对精确容器标签后停止本轮六项观测，三项业务服务healthy。冷加载恢复专项0/5、210.472秒，均为claimed通知20秒耗尽；紧接着缓存对照5/5、57.243秒。全部失败保留，不能以暖轮通过覆盖冷启动失败或原SocketTimeout。
+
+已补充socket连接/收发字节/安全错误码及轻量Worker loading/initialized阶段诊断，产品代码和原预算/断言未改。详细证据、日志及确定程度见[专项诊断追加章节](research/s32-postgres-2026-11-28.md#维护者要求继续排查2026-11-28-01470212asiashanghai)。当前明确有低内存/分页/机械盘I/O导致的运行不稳定；没有证据把原315–796ms的SocketTimeout完全归因于它，不宣称根治、不调整全局WSL/网络/防火墙。最终基础及相关集成检查进行中。
+
+## 2026-11-28 S3.2-T7继续排查SocketTimeout根因
+
+维护者取消云电脑评估，明确要求先排查并修复PostgreSQL SocketTimeout；范围限定本阶段回归阻塞，不推进生命周期或迁移服务。当前分支干净起步，新增测试诊断采集Node socket连接是否完成、收发字节与白名单错误码/系统调用，不记录地址、凭证、SQL或原始异常。首轮data/s32-socket-root-diagnostic.log在ownedPostgres前置检查失败：Docker Desktop引擎未运行、55432无监听，尚未进入原故障窗口；这不是原SocketTimeout复现。按诊断需要启动本机Docker引擎后再核验本项目实例，不删除数据/配置或调整超时。
+
+## 2026-11-28 S3.2本地提交收尾，等待恢复门禁排除
+
+本地任务提交已保存：T1=3fb354f、T2=1d29eca、T3=b53dab0、T6=f809859；提交后工作区干净，未合并develop、未推送、未操作master/前端。此条仅补记实际提交，不改变阶段进行中或完整集成146/149的结果。依赖门禁排除前不启动T4/T5与S3.3；用户政策决定保持有效，无需再次确认相同政策。
+
+## 2026-11-28 S3.2-T1/T2本地实现保存
+
+T1账号/会话实现保存为3fb354f，T2会话业务身份与持久Outbox owner分派保存为1d29eca。二者属于阶段分支本地实现提交，不代表整体完成；未合并/推送。T3所有权矩阵、补充列表越权与白名单连接诊断，以及T6安全收尾随后分别保存。当前检查和资源核验沿用下方最终记录，完整集成阻塞未改变。
+
+## 2026-11-28 S3.2阻塞收尾检查与资源核验
+
+契约修复后typecheck、零警告Lint、openapi:check及OpenAPI专项2/2通过；基础最终134/134与认证/身份3/3保持，最新业务代码未再更改。209处本地文档文件/章节链接与git diff --check通过。准备按T1/T2/T3/T6保存本地实现提交；各提交共用上述完整工作区的验证，不把中间提交描述为独立部署/阶段验收通过。完整集成仍为146/149，恢复诊断仍3/5，不再无改动反复重跑以取得绿色。
+
+data/s32-resources.json核验账号/会话/全部业务产物/Outbox/收据/任务等均0；Owner仅原开发主体及迁移新增基础设施主体。scoring-v1 hash=8aa97248595f0e4f49bf4a04a961f0c512675ecb25bc8f4e77dae3457dd5d35c，rubric-v1 hash=6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d且PENDING_REVIEW保持；四正式队列ready/unacked=0，Qdrant集合空。未删除卷/DB/配置；Checkpoint故障专项按其精确manifest确认线程清理。尚未合并/推送，T4/T5未实现，保留停止条件。
+
+## 2026-11-28 S3.2回归门禁阻塞，保留实现与诊断
+
+T1/T2/T3/T6实现继续留在feature/s3.2-identity-lifecycle，尚未提交/合并/推送，阶段保持进行中。最终基础134/134、100.114秒通过（data/s32-blocked-unit-final.log），认证/真实会话越权/Worker三项3/3、12.551秒通过（data/s32-blocked-auth-final.log），类型检查与零警告Lint通过；25条迁移已应用。真实登录上下文、来源/账号频率限制、JSON上限与安全头均有专项；生产仅是配置/HTTP装配验证，尚未公开部署。
+
+最新完整集成146/149、814.236秒，两个确认旧进程退出后的Checkpoint恢复子测试失败及父测试计数（data/s32-t1236-integration.log）。增加无敏感内容的driverKind诊断后定向3/5，claim阶段796ms复现SocketTimeout/P1008（data/s32-checkpoint-diagnostic.log）。本项目数据库只读检查无连接耗尽/锁等待；12次有界短连接探针均通过，不等于排除间歇连接问题。详见[诊断](research/s32-postgres-2026-11-28.md)。未增加数据库/解析超时、重试或修改恢复断言。
+
+最终契约复核发现生成后补充错误响应误用了Zod对象，产物含def；已改为纯OpenAPI $ref，新增产物不得包含Zod内部字段及401引用断言，独立检查结果另记。该问题只在未提交产物中，未推送或用于前端契约更新。
+
+按路线图“检查失败”规定：非已接受L1/L2且暂无有证据的最小修复，停止依赖恢复边界的T4/T5与后续S3.3，不删除数据、不跳过断言或冒充阶段通过。用户确认的30天起算/清理范围与保留账号政策已记录；生命周期执行器仍未实现或启用。真实模型/embedding、人工标注、原生Qdrant对照、目标服务器/L1/L2解除仍按原延后或本机未启动条件保留。
+
+## 2026-11-27 S3.2-T2/T3身份专项与T6安全检查
+
+业务API的SessionIdentity/全局CSRF Guard已接线，production缺会话配置拒绝启动；真实HTTP账号/身份专项2/2、12.476秒通过（data/s32-t2-auth-targeted.log），补充简历上传与逐路由越权后1/1、12.352秒通过（data/s32-t3-ownership-targeted.log）。共享真实Worker按持久Outbox核验消息及owner，生产不使用开发身份；专用基础设施owner承担无可信owner的Quarantine/dead事件，25条迁移deploy/status通过。Worker真实数据库并发/伪造/禁用账号专项1/1、12.057秒通过（data/s32-t2-worker-targeted.log）。发布与对账使用显式SERVICE_OWNER_ID。
+
+基础回归曾130/131（data/s32-t123-unit.log）：百炼HTTP桩40ms超时早于请求抵达，received=0而期望1。改为收到实际HTTP请求后推进模拟时钟40ms，保留超时与严格一次请求断言，未更改产品时限；专项1/1后基础131/131、56.775秒通过（data/s32-t123-unit-final.log）。随后T6增加ExpressAdapter直接导入导致集成构建TS7016（缺express声明），集成用例尚未运行（data/s32-t123-integration.log）；改用Nest公开HttpServer接口及getType/useBodyParser能力核验，无新依赖/类型断言/skipLibCheck。typecheck、Lint、build及安全HTTP两项通过；后续完整回归另记，不覆盖失败。
+
+T6已编写来源/owner限流、1MiB JSON、响应头和有界匿名会话清理；完整安全专项与全量仍待执行。没有启用到期删除或真实模型请求，没有调整原服务超时。T4/T5尚未实现，S3.2仍进行中。
+
+## 2026-11-27 S3.2-T1全量回归失败与定向诊断
+
+typecheck、零警告Lint、基础130/130通过（data/s32-t1-unit.log）；首次完整集成143通过/4失败/0跳过、788.841秒（data/s32-t1-integration.log）。两处实际失败为旧Worker暂停/新thread恢复中的新Worker领取P1008（安全诊断operation-timeout，claim阶段372ms）和DOCX上传15.267秒后422，其父测试各计一次失败。认证专项本次也通过。没有将这两项自动归入L1/L2，也没有放宽数据库、解析或测试期限。
+
+保持原dist代码和原超时，对上述两个文件作定向诊断11/11、48.042秒通过（data/s32-regression-diagnostic.log）；DOCX本次465.95ms，旧Worker/新thread边界通过。该结果仅证明未稳定复现，不撤销首次失败、不宣称根因已修复。S3.2仍进行中，T1不提前宣称完整回归通过；身份接线源码已开始，下一轮按变更重新执行基础/专项及完整回归。T1补齐同源Auth Schema/OpenAPI与API文档，CLI在失败路径也释放口令Buffer；无新增依赖。前条“参考官方文档”仅指文档目标，本轮web请求没有返回可核对正文，不声称完成在线来源核验。
+
+## 2026-11-27 S3.2-T1认证定向检查与D7删除补充
+
+T1模块/CLI已经实现scrypt口令、哈希会话、Secure/HttpOnly/SameSite Cookie、登录前CSRF引导、轮换/过期/登出、精确Origin校验及账号失败锁定；暂不改既有IdentityModule/production默认拒绝，T2另行装配。24条迁移generate/validate/deploy两次/status通过；初次Lint报测试清理变量prefer-const两项，改为精确created对象后继续检查。真实HTTP专项1/1、4.212秒通过（data/s32-t1-auth-targeted.log），只用合成账号，精确清理后不保留会话。无新增依赖。
+
+用户本轮确认D7补充：30天从简历版本上传起算，清理关联分析/报告/Checkpoint/可关联trace、岗位语料单独保留；主动删除全部业务数据含JD/语料/向量/自定义规则，保留账号供重新登录。已同步路线图与auth说明；此时生命周期执行器尚未实现/启用，不提前执行删除。
+
+## 2026-11-27 S3.2启动（S3.1已完整收尾）
+
+S3.1文档收尾46c8142已合并推送develop=45442d376dec8aea931273d789561624b99f9360，local/origin一致，旧本地阶段分支按-d清理、远端保留；最终文档122项本地链接通过，工作区干净。随后创建feature/s3.2-identity-lifecycle，先按T1实现认证模块/CLI与明确测试装配，T2再替换应用身份和生产配置，避免跨任务同时修改共享默认行为。
+
+已读D9本地账号/服务端会话/Cookie/CSRF与D7保留30天、当前IdentityPort/配置/数据库及API错误契约。参考Node crypto官方文档和OWASP Session Management/CSRF Cheat Sheet核对实现边界，不新增认证依赖，不选择第三方登录。T1尚未交付，公开服务仍禁止固定开发身份；后续生命周期只针对本项目可核验资源，不删除现有开发数据/配置解决问题。
+
+## 2026-11-27 S3.1合并推送与当前文档收尾
+
+S3.1-T7=4ad7346以--no-ff合并develop，提交58997258510dbab6fc97cfa8f07ddeb07dd73342；推送后origin/develop一致，origin/feature/s3.1-reports-progress保留。合并树与通过回归的阶段分支完全一致，业务检查为基础128/128、全量146/146，资源核验无测试实体/队列/向量残留，正式评分政策及Rubric保持。
+
+在进入S3.2前进行本阶段文档收尾：统一README/API/契约/分析流程的当前能力说明，明确报告与SSE已实现；历史无reportVersion任务保留null报告与原图路径，不改写逐次历史进度。没有业务代码、依赖或数据库变化，仅运行文档链接、状态一致性及diff检查。补记提交按阶段分支合并推送后再从干净develop启动S3.2，尚未修改认证或身份配置。master/前端未操作。
+
+## 2026-11-27 S3.1-T7阶段回归通过，待统一验收
+
+最终typecheck、零警告Lint、基础128/128、53.183秒通过（data/s31-unit-final.log）；完整test:integration146/146、685.647秒通过（data/s31-integration.log），0失败/跳过，新增HTTP/SSE断言嵌入完整业务父测试因此全量计数不增加。23条迁移generate/validate/deploy两次/status通过，OpenAPI生成和一致性通过；首次refine/omit运行错误和基础失败保留，未调整有效断言或服务期限。无新增依赖，未重复冻结安装。
+
+资源核验data/s31-resources.json：仅开发Owner=1，所有业务/报告/recompute请求测试实体0，四正式队列ready/unacked=0，Qdrant集合空；scoring-v1与rubric-v1原hash保持，Rubric仍AI_DRAFT/PENDING_REVIEW。没有删除卷/DB/配置，所有测试仅清理其明确owner/manifest。真实模型联调/人工质量/目标服务器仍按原延后，原生Qdrant未监听不自行启停、native未执行。
+
+任务提交T1=e4b81c9、T2=8b4463f、T3=ba57847、T4=5e20296、T5=a466607、T6=c2aa83c。最终文档说明同事务报告、旧任务兼容、响应投影、分页/重算幂等、SSE每进程额度及真实验证边界；10份文档233项本地链接与最终diff检查通过。阶段改待验收，按授权--no-ff合并推送develop后继续S3.2；不操作master或前端。
+
+## 2026-11-27 S3.1-T6前端选择/历史接口及契约闭合完成
+
+补齐GET analyses列表/detail/options，解析成功简历版本及冻结corpus分别游标分页，配置只投影版本概要。对照前端只读固定提交a8aea7c的F2.3–F2.5，报告响应已经包含页面需要的数值和证据；不读取客户owner，不让前端拼分。统一注册本阶段HTTP/SSE OpenAPI，保留精确路径清单断言；report-api-check真实HTTP测试随本提交闭合所有路由行为。共用基础128/128、定向3/3、全量146/146、类型/Lint/OpenAPI通过；本仓契约为真源，前端未修改或通知第三方。
+
+## 2026-11-27 S3.1-T5持久任务事件SSE完成
+
+SSE读取数据库TaskEvent seq，每批100、按Last-Event-ID补读，15秒心跳、300秒连接期限与5秒背压上限；每API进程owner最多5/全进程100连接，释放幂等。终态读完关闭，已读最终seq重连204；断线不请求取消，数据库新事件可跨应用实例被读到。真实HTTP与单元验证补读无重复、非法/未来ID、owner404、连接超限429和释放、live事件及断线cancelRequested=false。共用基础128/128、全量146/146、类型/Lint/OpenAPI通过，未引入内存事件总线或新依赖。
+
+## 2026-11-27 S3.1-T4调权重算HTTP与revision完成
+
+POST reports/:reportId/recompute要求UUID Idempotency-Key和完整变更岗位权重，复用T6评分内核并在同事务保存新ScoreSet/排名/report revision与请求绑定；原报告/基础task.reportId不变。并发同key只1个revision、不同正文409、非法权重400含details、跨owner404、模型预算不变已由真实HTTP验证。共用基础128/128、全量146/146、类型/Lint及OpenAPI通过；无新增依赖，真实模型/前端真实联调仍按原安排。
+
+## 2026-11-27 S3.1-T3报告查询接口完成
+
+GET reports列表/detail/revisions按owner读取不可变快照，游标createdAt/id降序；报告响应包含前端展示所需全部分数/贡献/覆盖/证据位置/错误原因，不暴露owner或输入内部配置。实际HTTP验证报告刷新、API重建后逐字不变，越权404、revision分页；共用基础128/128、全量146/146及OpenAPI通过。共用HTTP专项和最终OpenAPI随T6集成提交，当前分步提交不作为单独部署发布。
+
+## 2026-11-27 S3.1-T2 SAVE与报告终态事务完成
+
+新任务冻结reportVersion=1，图改用SAVE意图，消费完成事务核验完整语义/评分产物后写报告、task.reportId/终态/事件/attempt/DONE收据。失败报告不伪装成功；旧无reportVersion任务保留原图及组件身份。报告创建后的晚期收据失败断言报告0、任务RUNNING，恢复后报告1且模型调用不增加；提交后重投仍1份。共用基础128/128、类型/Lint、完整146/146及定向3/3通过，无新依赖或额外网络调用。
+
+## 2026-11-27 S3.1-T1报告快照模型完成
+
+实现AnalysisReport及ReportRecomputeRequest，报告revision/root/source关系、完整内部输入快照、展示内容/hash和唯一finalize键。内容含结构化简历/原文位置、画像、冻结岗位/全部执行状态、评分/排名和PARTIAL覆盖/原因；响应Schema剥离owner/存储/执行令牌等内部字段。数据库触发器禁止UPDATE，派生报告保留来源。23条迁移generate/validate/deploy两次/status通过。
+
+共用最终类型/Lint、基础128/128、53.183秒与完整集成146/146、685.647秒通过（data/s31-unit-final.log、data/s31-integration.log），0失败/跳过；OpenAPI一致性通过。此前Schema omit加载失败及119/123基础失败已最小修正并保留记录。验证基于完整工作区，按任务拆分保存，不声称每个中间提交独立部署/重复全量。无新增依赖，真实模型、原生对照及目标环境限制仍保留。
+
+## 2026-11-27 S3.1定向HTTP通过，阶段回归中
+
+修正带refine Schema的omit组合后，OpenAPI生成通过。完整业务/HTTP专项3/3、68.735秒（data/s31-runtime-targeted.log）通过：报告一份、重投不重复；消费收据失败报告0且任务不终态，恢复后报告1；并发同key重算同revision、新key差异409/非法权重400 details、原报告不变、owner404、revision分页、API重启读回不变。SSE初始/中间seq补读无重复、终态已读204、非法ID400、读取新持久事件、断线不取消、5连接超限429及释放验证通过；选择列表和分析详情可读。原test父期限未放宽。
+
+最终typecheck、零警告Lint、基础128/128、53.183秒（data/s31-unit-final.log）通过；23条迁移已核验。完整test:integration已启动（data/s31-integration.log），结果未出前不改阶段待验收。当前模型为显式fixture，没有真实Key/付费请求，真实联调/原生及目标环境限制仍保留。无新增依赖，不重复安装。
+
+## 2026-11-27 S3.1报告/SSE实现与首次检查
+
+按T1–T6编写不可变AnalysisReport/revision和幂等重算绑定、SAVE节点及完成事务内报告/任务/收据提交、报告查询/重算HTTP、分析/可选版本/岗位语料分页、持久TaskEvent SSE（seq补读/心跳/连接限制）。前端需求只读核对Resume-Studio-Frontend@a8aea7c3704716e2432736e62d376e7b8642b24b的F2.3–F2.5与api-integration/ui-guidelines，不修改前端。新reportVersion=1任务要求报告，旧任务保留原组件/恢复路径，不原地迁移输入。
+
+Prisma generate/validate/deploy两次/status通过，23条迁移；初次类型检查发现ranking可选字段显式undefined与exactOptionalPropertyTypes冲突，已修为先检查ID再查询。类型/Lint随后通过。首次OpenAPI生成因Zod已带refine对象使用omit报错，基础测试也因此119通过/4失败（测试文件加载失败导致总计123，data/s31-unit.log，75.554秒），包括契约加载及OpenAPI旧产物断言；未放宽或删除校验。已将报告元数据独立Schema，生成OpenAPI成功，旧日志保留。新HTTP/完整图专项正在运行，结果另记。
+
+## 2026-11-27 S2.5合并推送与S3.1接续
+
+S2.5-T8=c7557b7已--no-ff合并develop，业务合并79399f0ab749c88cda00665a02772988accfd4f1，推送后origin/develop一致，origin/feature/s2.5-scoring-ranking已保留。合并树与通过回归的阶段分支一致，工作区干净；按-d清理已合并本地分支。正式政策/Rubric保持，末尾资源核验无测试数据/队列/集合残留。
+
+按用户连续任务授权，从该develop创建feature/s3.1-reports-progress。阅读T1–T7、架构§9/恢复边界与当前finalize/查询/评分库；阶段改进行中，开始报告快照、同事务终态、查询/重算HTTP、持久事件SSE与列表补齐。前端仅作契约需求只读核对，不修改其分支或文件；S3.2认证和S3.3真实/目标环境延后政策保持。新阶段未提前宣称交付。
+
+## 2026-11-27 S2.5-T8阶段回归通过，待统一验收
+
+最终基础126/126、68.675秒（data/s25-unit-final.log）、完整test:integration146/146、681.725秒（data/s25-integration.log）通过，0失败/跳过；类型检查、零警告Lint、OpenAPI产物一致性通过。22条迁移generate/validate/deploy两次/status通过；唯一实施失败为PrismaP1012已最小修正且保留记录。数学7项、定向集成14项及迁移前旧任务兼容分别有独立记录。未增加依赖、未改变模型或服务期限，测试串行执行。
+
+最终资源核验data/s25-resources.json：Owner=1，所有业务/匹配/评分/排名测试实体0，四正式队列ready/unacked=0，Qdrant集合空；保留scoring-v1正式hash=8aa97248595f0e4f49bf4a04a961f0c512675ecb25bc8f4e77dae3457dd5d35c，原rubric-v1 hash=6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d与AI_DRAFT/PENDING_REVIEW不变。旧任务兼容manifest cleaned=true。未删除卷/DB/配置或其他项目资源。
+
+任务提交：T1=1194e5e、T2=509b556、T3=4f50dad、T4=6046c8f、T7=9c6636d、T5=367f878、T6=99babb4。T7只依赖T1，因此先于生产装配提交。中间T2暂存投影有末尾空行diff警告，已在紧随T3中消除；最终diff检查通过，不重写历史。11份文档227项本地链接检查通过（最终收尾再复核）。阶段改待验收，按授权合并推送develop；最终报告/重算HTTP为下一阶段。
+
+未执行与限制：原生Qdrant6333无监听，按用户手动启停约定未运行native对照；真实模型/embedding、人工质量、目标服务器/L1/L2解除按原延后规则保留。旧任务验证是无Checkpoint启动原图，不扩大为全部历史图迁移已验证；真实外部模型仍不承诺恰好一次。评分政策已按本轮确认固化，不代表模型判断质量已验收。
+
+## 2026-11-27 S2.5-T6冻结判断重算服务完成
+
+RecomputeService从可信IdentityPort获取owner，不接受请求owner或连接模型；只在已结束成功/部分成功任务的原候选与判断上重算，显式权重严格校验，派生ScoreSet关联source且不覆盖历史，评分和排名同事务保存。数据库专项验证11候选完整保存、原11名进入首位、模型预算仍0、并发重放同ID、越权/未知候选/未结束任务拒绝，以及排名INSERT失败回滚新增ScoreSet。原ScoreSet/CandidateSet逐字不变。
+
+共用最终类型/Lint、基础126/126及全量146/146通过，定向14/14已覆盖。HTTP端点留S3.1；本任务无新依赖/迁移，没有真实模型调用。
+
+## 2026-11-27 S2.5-T5 SCORE/RANK接线与版本绑定完成
+
+新AnalysisTask冻结scoringPolicyHash/版本外键，缺owner政策拒绝创建，旧请求幂等仍先读原任务；旧快照保持原10节点图，实测迁移前task在新Worker下10节点/0评分节点且已清理。新任务MATCH→SCORE→RANK再JOIN，12节点有恢复/取消/事务回滚验证；同任务基础评分唯一，ScoreSet完整保留policy/hash/weights/贡献/coverage/资格，RankingSnapshot按scoreSet唯一不可改，完成事务核验产物及判断hash。
+
+共用类型/Lint、基础126/126、定向14/14、完整146/146通过；新旧graph子进程隔离、400预算保留与新排名均被覆盖。22条迁移全部已部署，首次P1012与修正证据保留；没有HTTP形状或依赖变更。评分库同时提供T6所需的原子派生写入，T6单独保存应用入口与故障/换榜专项。
+
+## 2026-11-27 S2.5-T7默认政策完成
+
+T7仅依赖T1，先于T5正式装配保存scoring-v1及归属核验CLI。政策六维等权、verdict 10000/5000/0/0基点、unknown分列和本轮确认pending边界、half-up显示2位/排序6位均有默认政策断言。开发owner两次导入首次新增/第二次幂等，hash=8aa97248595f0e4f49bf4a04a961f0c512675ecb25bc8f4e77dae3457dd5d35c，保留正式记录不清理。共用基础126/126、类型/Lint及集成146/146通过；原Rubric审核状态不变，真实模型及质量验证仍延后。
+
+## 2026-11-27 S2.5-T4稳定排名与Top10完成
+
+保留全部最多20个候选的分数，按六位sortValue降序及jobVersionId字典升序稳定排序，仅eligible进入最多10条；pending/ineligible单列，短缺原因显式返回。单元验证同分/输入逆序、原第11名经调权进入首位、不补虚构岗位，完整数据库换榜专项在T6保存。共用基础126/126、类型/Lint、集成146/146通过；无新增HTTP/迁移/依赖。
+
+## 2026-11-27 S2.5-T3硬门槛与资格完成
+
+资格依据维护者本轮确认：硬unmet优先ineligible，硬partial/unknown或任意未完成要求pending，其余具备有效要求者eligible。硬条件0权重仍受检查；软unmet不升级硬门槛。空要求不可推荐，明确返回原因；未完成不冒充unknown。资格专项、非法输入/零维度/分数界限性质检查及共用基础126/126、集成146/146通过。无新增依赖/迁移或HTTP。
+
+## 2026-11-27 S2.5-T2评分纯函数完成
+
+T1=1194e5e。T2增加维内/维间归一化、逐条精确a_i/贡献、total/coverage/upperBound与固定精度sortValue；最终显示两位，排序六位，未完成保留状态与分母。示例62.5/75/87.5、100次重复与逆序输入、科学计数法与分数边界通过。无有效要求返回null，零启用维度/非法维内权重拒绝，不默认补值。
+
+共用最终基础126/126、类型/Lint和集成146/146通过（日志见T1记录）；纯函数无模型/数据库操作，T2无新迁移/依赖。资格和排名在T3/T4分别接入。
+
+## 2026-11-27 S2.5-T1评分契约与版本完成
+
+完成ScoringPolicy/权重/精确分数与结果契约、owner/version不可变政策存储、严格hash读写及BigInt有理数支持。拒绝缺维、重复、未知维度/要求、负数/非有限数、零总权重；科学计数法/小数精确转换和half-up边界有测试。政策数据库专项验证并发幂等、越权、不同内容冲突及UPDATE拒绝。T1迁移先独立generate/validate/deploy两次/status通过；最终全仓22条迁移复核通过。
+
+共用最终typecheck、零警告lint、基础126/126（data/s25-unit-final.log，68.675秒）及完整集成146/146（data/s25-integration.log，681.725秒）通过，0失败/跳过；OpenAPI一致性通过。之前PrismaP1012修正已保留下文。无新增依赖，不重复冻结安装；真实模型/原生Qdrant及目标环境未执行项按原记录保留。按任务拆分提交，验证针对完整阶段工作区，不声称每个中间提交重复跑过全量。
+
+## 2026-11-27 S2.5定向集成通过与默认政策导入
+
+定向集成14/14、94.462秒通过（data/s25-integration-targeted.log），包含创建/真实12节点恢复、完整Qdrant＋假模型分析、政策版本与数据库重算。原第11名通过实际重算进入首位，原ScoreSet/CandidateSet保持；并发同请求返回同一派生产物、跨owner/未结束任务拒绝、排名INSERT故障回滚新ScoreSet；模型调用数不增加。原终态事务回滚恢复、取消/400预算用例随新SCORE/RANK通过。
+
+迁移前保存的旧task在迁移后新Worker下执行原10节点、SCORE/RANK产物0，data/s25-legacy-verify.log通过；manifest cleaned=true，精确owner和Checkpoint已清理。本次验证是旧快照无Checkpoint启动兼容，不声称测过任意历史Checkpoint跨版本迁移。没有改旧任务快照、旧节点组件身份。
+
+显式导入开发owner的正式scoring-v1成功，再次导入replay=true；hash=8aa97248595f0e4f49bf4a04a961f0c512675ecb25bc8f4e77dae3457dd5d35c，D7六维等权、1/0.5/0/0及本轮pending政策已固化。该记录应保留，不能在测试清理中删除。OpenAPI一致性通过，无新HTTP或依赖变化。最终基础和全量阶段回归继续执行，结果未出前不改待验收状态。
+
+## 2026-11-27 S2.5实施、D7补充与定向检查
+
+维护者在本轮明确回复：硬要求partial列pending；有FAILED/BUDGET/PENDING未完成要求的候选暂不进Top10、列pending（明确硬unmet仍优先ineligible）；首次评分维度权重来自ScoringPolicy、默认六维等权。已同步D7与scoring说明，不替维护者选择这些业务边界。要求相对权重继续来自冻结岗位，显式调权保持完整权重校验。
+
+T1契约/不可变版本存储/BigInt有理数、T2评分、T3资格、T4稳定Top10已实现，数学专项7/7、0.553秒通过（data/s25-math-targeted.log）；示例62.5/75/87.5、100次与置换重复、零维度/要求/非法数、unknown、未完成、硬条件0权重、11名换榜等通过。基础125/125、50.832秒通过（data/s25-unit.log）。当前T5–T7在继续接线，尚未完成/提交。
+
+Prisma21条评分政策迁移generate/validate/deploy两次/status通过；新评分结果迁移首次generate报P1012（一对一关系缺ownerId/scoreSetId复合unique），补齐后再次generate/类型/Lint通过，validate/deploy两次/status成功，全仓22条。新增分析创建冻结scoringPolicyHash及FK，旧快照不原地修改；为迁移前真实创建的合成owner任务保留manifest（data/s25-legacy-manifest.json），将以新Worker验证原10节点图兼容后精确清理。未使用真实模型Key、未增加依赖或放宽其他测试期限。
+
+## 2026-11-27 S2.5启动与范围核对
+
+用户指示继续任务。fetch确认develop与origin/develop均fe2578ee39d3d50a3c2ca3ef26ca5fb42263f128，工作区干净；按CONTRIBUTING创建feature/s2.5-scoring-ranking。已阅读S2.5-T1–T8、D7、架构§8和现有MatchPlan/执行状态、图恢复与汇总实现。S2.4已合并且最终基础118/118、集成144/144通过；真实模型/质量及目标环境延后不重新要求决策。
+
+阶段范围：不可变ScoringPolicy、评分纯函数、资格、稳定Top10、SCORE/RANK接线及冻结判断重算；HTTP和最终报告仍属S3.1。本阶段不调用模型产生数值、不修改已有判断或候选。使用BigInt有理数精确计算、固定精度排序/显示；保留未完成状态和unknown语义。启动文档只表示开始，尚未交付评分；检查及按任务提交记录随后追加。构建/测试串行，不操作master、前端或其他项目实例。
+
+## 2026-11-27 S2.4合并推送完成
+
+本轮Langfuse请求期限修复5ce92a4e8437f2ee0cc48f91cd4549829599b25c已将阶段工程回归恢复为144/144。按既有授权以--no-ff合并到develop，业务合并提交12343f443dbf5322db0272a3d1159b558fa353dc；推送成功后origin/develop同值，origin/feature/s2.4-profile-matching为5ce92a4。合并树与通过回归的阶段分支完全一致，工作区干净；master及前端未操作。
+
+S2.4待统一验收，进入S2.5的当前回归阻塞已解除。正式模型/embedding、人工质量指标、原生对照与目标环境/L1/L2解除仍按原记录保留；本轮最终6份文档152项本地链接与diff检查通过。本条只补记已发生的合并/推送事实，不改变业务实现或重复测试；补记提交也按阶段分支合并回develop，确认保留后按-d清理本地阶段分支，远端保留。
+
+## 2026-11-27 S2.4-T10最终回归通过，Langfuse阻塞解除
+
+按本轮授权，观测集成测试三类HTTP单请求为10秒，observations不超过剩余45秒轮询窗口、请求继承父测试90秒取消；生产导出/重试策略及完整持久化、lost=0、关联/脱敏断言保持。最初仅调整projects后observations仍5秒超时的失败继续保留，不归L1/L2；最终定向1/1、14.221秒通过。
+
+最终完整`pnpm run test:integration`144/144通过、0失败/跳过，698.842秒（data/s24-langfuse-timeout-integration.log）。Langfuse全量专项7.315秒，projects=200/70ms，observations=200/347ms和689ms，trace清理=200/944ms；原持久化/零丢失/脱敏断言全部通过。typecheck与零警告Lint通过，基础118/118、79.367秒通过（data/s24-langfuse-timeout-unit.log）；后续仅修改观测专项及文档，专项与全量覆盖最终代码。OpenAPI产物一致性再次通过；本次没有依赖、Schema或迁移变化，不重复安装/迁移。既有20条迁移与业务验证见前文。
+
+核验归属后只读检查（data/s24-langfuse-timeout-resources.json）：仅开发Owner=1，其他本次业务/语义产物实体计数0，4正式队列ready/unacked=0，Qdrant集合空。rubric-v1原hash=6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d及AI_DRAFT/PENDING_REVIEW未改；没有删除卷/数据库/配置或操作其他项目实例。原生6333无监听，依用户约定未启停/native对照未执行；T9真实模型/embedding、人工质量及目标环境/L1/L2解除按原表延后。
+
+当前门禁解除，S2.4改待统一验收；本轮放宽是授权后的有限等待调整，不声明底层性能根因已解决。README/需求/路线图同步状态；按原授权提交修复并以--no-ff合并develop，推送阶段分支及develop。master及前端不操作，最终合并/推送结果另记。
+
+## 2026-11-27 S2.4-T10 Langfuse调整后专项通过，全量复验中
+
+最终typecheck、零警告Lint通过。观测专项1/1、14.221秒通过（data/s24-langfuse-timeout-targeted-2.log）；projects=200/513ms、两次observations=200/2946ms和966ms、trace清理=200/1677ms，使用10秒单请求和原轮询/父测试总期限。持久化全部span、lost=0、关联及PII脱敏原断言均通过，没有关闭或跳过有效测试。基础118/118的记录保留；后续改动只在观测集成测试和文档，无基础测试生产路径变化。
+
+开始完整test:integration（data/s24-langfuse-timeout-integration.log），目前Langfuse专项在全量中也通过，阶段状态仍等待完整结论。已fetch核对local develop与origin/develop均e0ccfa7，属于当前阶段祖先；没有操作master。按原授权在全量通过后再合并/推送阶段分支和develop。
+
+## 2026-11-27 S2.4-T10 Langfuse读取请求进一步按授权调整
+
+typecheck、零警告Lint与基础118/118、79.367秒通过（data/s24-langfuse-timeout-unit.log）。首次真实观测专项0/1，17.260秒（data/s24-langfuse-timeout-targeted.log）：projects为200/114ms，observations读取5014ms达到原5秒而超时，trace清理已完成。未改写此失败，不当L1/L2。
+
+沿用维护者本次Langfuse超时授权，将集成测试projects/observations/trace清理单请求统一为10秒。observations始终取10秒与剩余45秒轮询窗口较小值，等待间隔也受剩余时间限制；请求受父测试90秒取消信号约束，不增加重试，不修改生产导出超时、丢失为0或隐私断言。所有HTTP成功/失败增加仅stage/elapsedMs/timeoutMs/status诊断，继续串行验证后再判定门禁。
+
+## 2026-11-27 S2.4-T10 Langfuse请求期限授权调整（验证中）
+
+维护者明确授权“这个的超时限制也适当放宽”。从feature/s2.4-profile-matching、3330f81干净工作区接续；唯一代码调整是observability集成测试初始projects查询上限5秒→10秒，并输出安全的elapsedMs/timeoutMs/status诊断。依据为上一轮5008ms截断，10秒是有限余量而非实测性能承诺。其余观测读取/trace清理5秒、轮询45秒、父测试90秒、生产导出配置以及完整持久化/丢失为0/隐私断言保持，不增加重试。
+
+路线图、测试文档和诊断记录同步授权范围，旧失败不改写。本次无业务行为、API、依赖或迁移变化，先串行执行类型/Lint/基础及真实观测专项，再执行阶段完整回归；结果未出前保持阶段进行中，不提前解除门禁。原生Qdrant仍由用户手动管理，无监听不启停。
+
+## 2026-11-27 S2.4-T10阶段回归阻塞与交接
+
+最终基础`pnpm test`118/118通过、76.258秒（data/s24-stage-unit.log）；最终typecheck、零警告lint、OpenAPI一致性通过。全仓20条迁移generate/validate/deploy两次/status通过；无依赖声明或锁文件变化，不重复冻结安装。文档更新README、API/契约、架构、部署/测试、需求与分析工作流；最终生产实现未在测试后改动，仅日期注释与文档澄清月份值不代表精确到日。
+
+完整`test:integration`143/144通过、0跳过，747.149秒（data/s24-stage-integration.log）。唯一失败为既有Langfuse projects请求5008ms超过原5秒；该用例在创建trace前失败。本轮S2.4 HTTP创建、抽取共享缓存、真实子进程恢复、真实Qdrant＋假模型完整匹配/400预算、终态回滚/恢复/取消均通过；其余既有回归通过。未放宽Langfuse/API/DB/RabbitMQ期限，也未将此失败归为L1/L2。S2.4仍进行中，T10门禁未完成，S2.5及后续未启动。
+
+只读诊断与随后单次原5秒probe见[Langfuse记录](research/s24-langfuse-2026-11-27.md)：受检服务healthy、无重启/OOM、窗口日志无定位证据；当前I/O压力不足以证明根因。随后projects为200/211ms，仅证明该次可用；没有确定性修复，不重复无变更全量来覆盖失败。按路线图“被后续任务依赖的失败”停止条件，保存代码/证据后等待维护者，不自行新增环境豁免或改验收。
+
+最终资源核验（data/s24-stage-resources.json）：Owner=1；Job/JobVersion/JobIndexTask/JobIndexRequest/JobCorpusVersion/CandidateSet/Candidate/AnalysisTask/AnalysisConfiguration/ResumeExtraction/ProfileAssessment/MatchPlan/RequirementExecution/AnalysisSummary/Resume/FileAsset全0，正式4队列ready/unacked=0，Qdrant集合空。正式rubric-v1原hash与AI_DRAFT/PENDING_REVIEW保持；测试manifest精确清理完成，旧孤立policy未操作，无卷/数据库/配置删除。
+
+任务提交：T1=f30b8ab、T2=3284ab8、T3基础=3f8f054、T4=a3bc285、T5=1d0f4fd、T6=3a3db3e、T7=03842b1、T8及T3装配闭合=3dfa9cd、T9延后=d646dec。按任务保存实现不表示全阶段验收。T10文档/失败记录另提交；未合并develop、未推送、未操作master或前端。原生6333未监听，遵守手动管理约定未启停/native未执行；真实模型/embedding、人工质量指标及目标服务器/L1/L2解除按原延后表保留。
+
+最终13份文档229项本地文件链接检查及git diff --check通过。文档收尾不重复执行已完成的业务检查；阶段阻塞状态如实保留。
+
+## 2026-11-27 S2.4-T9按原授权延后真实运行
+
+T3–T8实现分别保存为3f8f054、a3bc285、1d0f4fd、3a3db3e、03842b1、3dfa9cd，T1/T2此前保存f30b8ab/3284ab8。T9需要维护者本地提供中转模型/百炼Key、模型配置和预算并完成正式Rubric审核，依2026-11-27已确认延后表留到统一验收；本次未读取或填充真实Key，未发起付费调用。
+
+现有完整图仅以显式假模型/合成embedding验证工程一致性，不产生真实延迟/token/费用或准确率记录，不用假运行补齐T9。T9延后本身不阻塞develop合并，但当前T10完整回归的Langfuse projects超时是另外的非延后门禁，未解除前不合并、不推进S2.5。只更新记录，未因此重复业务测试；文档链接/diff在T10收尾一起核验。
+
+## 2026-11-27 S2.4-T8汇总/进度与T3生产装配闭合保存
+
+T7保存03842b1。T8保存AnalysisSummary与SUCCEEDED/PARTIAL/FAILED规则、真实阶段/计数事件、临时finalize、消费终态/attempt/DONE收据同事务及budget elapsed；S3.1之前reportId=null，不伪造报告。任务执行权和完整冻结输入在产物/事件/完成事务中核对，终态提交再次复核已有节点产物及汇总内容。
+
+同时闭合T3实际节点装配和tasks:consume:analysis/analysis:reconcile入口：仅本地development/test，缺配置先安全拒绝，不加载运行模块；model/embedding版本匹配才领取。每会话最多1个分析，岗位分支并发3。已将T4–T7领域服务接到真实图，测试模型仅显式注入；不发起真实Key/付费调用。
+
+共用基础118/118、类型/Lint/OpenAPI通过；新增CLI模块加载拒绝测试通过。完整专项3/3（105.851秒）验证原子终态故障注入：收据写入失败时任务仍RUNNING且DONE=0，恢复复用原CandidateSet、模型次数不增加；同时验证运行中取消和重投，以及正式Rubric副本等级映射。完整test:integration仍在运行，已知Langfuse projects超时仍属未解决门禁；本提交保存实现与测试，不标阶段完成或推送。新增summary迁移已部署，全仓20条；数据库测试只清理当前manifest资源。流程/边界详见[分析工作流](analysis-workflow.md)。
+
+## 2026-11-27 S2.4-T7逐项匹配与400条持久预算保存
+
+T6保存3a3db3e。T7保存MatchPlan/RequirementExecution、完整计划快照与不可变终态行、LangGraph Send岗位分支并发3/批次10、语义ID完整性及逐字证据校验、任职年月指标纯函数。按候选顺序/priority/stableId一次分配最多400条唯一要求，超额保留BUDGET，失败保留FAILED，未知语义仍unknown且不冒充失败；所有行保留，不静默删除。每次模型尝试另走累计预算账本。仅明确employment_months/years指标由代码算，含糊单位/无日期返回unknown；月份值不是精确到日的保证。
+
+共用基础118/118、类型/Lint与专项通过；真实数据库/Qdrant＋假模型完整链路实测420计划=400完成+20预算行，重投不增加模型调用，画像/匹配失败得到对应PARTIAL/FAILED。未知/重复/缺失ID、额外分数、跨版本/伪造引用单元拒绝；跨节点故障测试随T8提交。新增matching迁移已部署并二次确认无pending。真实模型T9仍延后，共用Langfuse5秒projects门禁失败未解除，阶段不合并。
+
+## 2026-11-27 S2.4-T6召回接线与真实输入冻结保存
+
+T5保存1d0f4fd。T6保存由ParsedResume生成脱敏RecallQuery、读取冻结corpus/index/recall配置、复用S2.3召回与CandidateSet的服务；已有集合只校验执行权并复用，恢复不重新召回。CandidateRepository新增真实analysis快照的corpus版本/hash、embedding/index spec及召回配置绑定，旧synthetic验证保持。
+
+共用单元验证查询去联系方式，完整工程专项使用真实Qdrant验证READY正常召回、显式INDEX_NOT_READY降级、恢复后候选逐字不变/模型调用不增；该跨节点专项随T8接线提交。基础118/118、类型/Lint通过，本轮全量相关新旧召回用例尚按整体结果记录；不增加依赖/迁移/HTTP。真实embedding/原生对照仍延后或未执行，共用Langfuse门禁失败保留，不标阶段完成。
+
+## 2026-11-27 S2.4-T5六维画像实现保存
+
+T4保存a3bc285。T5保存PROFILE子图（模型判断→校验/确定性映射）、六维完整状态Schema、Rubric等级/feature/rubricRefs/逐字引用校验及ProfileAssessment不可变产物。unknown的level和score均null；模型score字段被拒绝，合法等级由冻结Rubric映射分值，画像不提供岗位verdict。单元拒绝缺维/伪造/跨版本证据/额外分数；完整工程专项使用正式Rubric的独立测试owner副本验证等级2映射40与其余五维unknown/null。
+
+最近完整业务链路专项3/3、105.851秒通过（data/s24-runtime-targeted-3.log），包含新增画像子图、事务收据故障恢复、运行中取消；修正前新CLI测试env类型TS2339仅阻断build，未进入专项，失败保留。基础118/118、typecheck/Lint通过，本轮全量画像链路也通过。新增profile_assessment迁移已部署且重复deploy无pending；正式开发owner Rubric未修改。真实模型/正式审核延后，共用Langfuse全量失败尚未解决，阶段不合并。
+
+## 2026-11-27 S2.4-T4抽取与跨任务缓存实现保存
+
+T3基础保存3f8f054。T4保存授权文本抽取、一次修复/证据校验、等长PII遮盖、resumeVersion/prompt/model/schema不可变缓存、跨任务会话锁和年月区间归一化。原文指令仅数据，缺失字段null/空数组，未知年月不补月份；asOfDate只参与任务计算，不污染跨任务缓存。数据库缓存专项1/1、抽取/日期单元通过，最终共用基础118/118、类型/Lint及OpenAPI通过；本轮全量中的抽取专项也通过。
+
+迁移已按generate/validate/deploy两次/status核验：全仓迁移总数20（更正上一条“19/20条新增迁移”的不精确说法；该数是总数而非本任务新增数）。本任务新增resume_extraction一条迁移。真实模型与T9延后；Langfuse全量失败仍未解决，不标任务/阶段整体验收完成，不合并/推送。
+
+## 2026-11-27 S2.4-T3图与恢复基础实现保存（阶段回归未通过）
+
+保存固定StateGraph、稳定分支合并、NodeArtifact分支/prompt/model身份及不可变保护、真实analysis模型版本领取过滤、graph代次预算校验与子进程恢复专项。T3生产消费装配与实际节点在T4–T8依次保存后闭合；当前提交只包含图/恢复基础，不把fixture当语义实现。工作区完整代码的类型检查、零警告Lint与基础118/118通过（data/s24-stage-unit.log，76.258秒），OpenAPI一致性通过；19/20条新增迁移均已校验并二次deploy无pending。子进程专项3/3及当前全量中的相同用例通过。
+
+当前完整test:integration仍运行，但已发生Langfuse projects请求5008ms超时，未放宽原5秒门禁、未归L1/L2。先只读核验归属/健康/日志：受检Langfuse容器healthy、restartCount=0、OOMKilled=false；日志无定位原因，当前VM I/O full avg60=26.89仅表明当时有等待，不证明故障根因（data/s24-langfuse-diagnosis.json）。保存已验证实现不等于任务/阶段验收通过；不得合并或推进依赖该门禁的阶段。最终计数和处理结论待本轮结束另记。
+
+## 2026-11-27 S2.4-T3–T8接线与定向验证
+
+T3后续子进程专项3/3、17.668秒通过（data/s24-t3-graph-targeted-3.log）：确认退出复用thread、未确认停止切换thread、已存LOAD/PARSE不重复、旧fence/错误graph/取消写入拒绝、分支/版本冲突及不可变节点验证。第一次新Worker提前退出未复现，诊断修正不宣称定位其底层根因，原失败继续保留。
+
+T4–T8按已确认任务继续编写EXTRACT缓存与日期、PROFILE子图及Rubric映射、冻结RecallQuery/Candidate绑定、Send匹配/持久计划/400预算、汇总/进度及消费入口。代码尚未按完成提交；后续任务用于完成T3业务节点/命令接线，不将测试fixture或部分骨架标成已交付。Prisma generate/validate/deploy两次/status通过，新增17–20条迁移均应用；中断后类型检查发现summary空值TS18047并修正，最新类型/Lint通过。
+
+节点单元定向7/7、7.774秒通过（data/s24-nodes-unit-targeted.log）；抽取真实DB专项1/1、7.046秒（data/s24-t4-extraction-targeted.log），跨任务同简历版本缓存复用，首次模型调用1、后续0，fence与数据库不可变/互斥验证。首次完整业务链路专项3/3、43.543秒（data/s24-runtime-targeted.log），真实PostgreSQL/Qdrant＋显式假模型验证SUCCEEDED/PARTIAL/FAILED、取消、降级、重复投递不重调模型；420计划中400完成/20明确预算行，本轮全部owner/thread/集合清理manifest=true。
+
+收尾补充PROFILE原生子图、等级映射、终态收据失败回滚/恢复不重调模型及运行中取消，尚待新专项结果。首次新命令因CLI测试env类型推断TS2339未进入测试，改为NodeJS.ProcessEnv后重跑。真实模型/embedding、质量结果和原生对照未执行；原生无监听不启动。所有构建/检查按单命令串行，基础入口已显式test-concurrency=1。
+
+## 2026-11-27 S2.4-T3业务图与恢复验证中
+
+T2已提交3284ab8。新增固定业务StateGraph和AnalysisArtifactRepository，图状态只含task/input hash、节点产物ID或显式失败；LOAD→PARSE→EXTRACT→VALIDATE后PROFILE/RECALL并行，SNAP/MATCH后JOIN等待双路，再FINALIZE。节点实现按后续T4–T8注入，当前专项是明确测试节点，不宣称模型/业务终态交付。operationKey包含branchKey/input/component/schema/prompt/model，产物写入/读取核对活fence/租约/取消/deadline/graph身份及完整冻结snapshot，恢复再次核对数据库产物。真实analysis领取要求匹配modelConfigVersion，reserveUsage新增graph代次核对。
+
+Prisma generate/validate/deploy两次/status通过，16条迁移已应用；类型检查、Lint初次通过。第一次真实子进程专项1通过/2失败（含父测试），21.173秒（data/s24-t3-graph-targeted.log）：未确认停止路径切换thread并复用产物通过；确认退出后复用thread路径新Worker在claimed前结束。测试fixture在finally先断IPC导致外层catch安全诊断未送达，先修正诊断顺序和lock-held显式失败，不改业务恢复/超时/断言。第二次命令build遇process.send回调重载TS2345，测试未启动，修正为显式四参数后继续诊断。首次精确owner/thread清理manifest=true，无遗留数据；T3尚未完成/提交。
+
+## 2026-11-27 S2.4-T2模型调用预算封装完成
+
+T1已提交f30b8ab。T2新增AnalysisModelCaller，复用既有ModelExecutor与Worker的reserve接口：逐次网络尝试/一次修复先预留累计次数/token/费用，恢复或并行分支不重置账本；核对真实snapshot owner/modelConfigVersion/币种、总deadline、取消；数据库/fence错误原样交回，慢预留排空后才结束调用服务。保持既有重试层、未settle并发槽及安全错误码。输入末次脱敏和ObservabilityService白名单span不传原文LangChain回调；usage未知为null，不以预留冒充实测费用。
+
+最终typecheck、零警告Lint、基础110/110通过（data/s24-t1-t2-unit-final.log），其中T2四项行为专项覆盖修复/重试、恢复不重置、并发预算拒绝、配置拒绝、DB错误、取消/总期限与迟到预留排空。共用完整集成137/137验证既有累计SQL账本/恢复/取消窗口；本任务新增的是调用封装，尚未把真实任务接入图，不将内存账本测试当作真实分析Worker恢复证明，T3继续接线验证。详见[分析模型预算](analysis-model.md)。
+
+无新增依赖、迁移或HTTP，无需重复部署/OpenAPI生成；文档链接与diff检查通过。真实模型、真实token/费用与T9按路线图延后，不调用Key或付费服务。按任务提交T2后继续T3。
+
+## 2026-11-27 S2.4-T1完成验证，真实分析创建已交付
+
+完成真实TaskInputSnapshot与synthetic区分、POST /api/v1/analyses、202 taskId/statusUrl、所有权/解析产物检查、corpus/Rubric/configuration冻结及真实外键、同事务Outbox、同key同请求复用和不同请求409；查询支持真实任务，synthetic入口不领取。新增配置版本不可变表，不持久化模型连接/Key。API、契约、OpenAPI、架构、部署/测试及分析输入文档同步。Qdrant15秒请求修正、CLI早校验与串行基础入口属于本次回归阻塞修复，依据和历次失败完整保留于下文。
+
+最终typecheck、零警告lint通过；基础110/110、60.465秒（data/s24-t1-t2-unit-final.log，含独立T2四项测试草稿）；此前串行109/109、46.635秒通过。最终完整test:integration137/137、592.790秒（data/s24-t1-integration-2.log），覆盖6项真实分析创建HTTP/DB用例和既有回归；Qdrant基础创建4803.3ms、索引主体34.976秒、Outbox死信181.149秒。OpenAPI生成/一致性通过；迁移generate/validate/deploy两次/status通过、15条。11份文档189项本地文件链接及git diff --check通过。新增配置文件边界测试在完整集成后补充，最终基础已覆盖；生产代码未再变更。
+
+归属核验后的只读资源（data/s24-t1-resources.json）：仅开发owner=1；Job/JobVersion/JobIndexTask/JobIndexRequest/JobCorpusVersion/CandidateSet/Candidate/AnalysisTask/AnalysisConfiguration/Resume/FileAsset全部0；4正式队列ready/unacked=0；Qdrant集合空。正式rubric-v1的hash仍6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d，AI_DRAFT/PENDING_REVIEW未改。没有删卷/数据库/配置，旧孤立policy未操作。
+
+未执行：原生6333未监听，按用户手动管理约定不启停；真实Key/embedding/模型T9、人工标注/质量及目标服务器/L1/L2解除仍按路线图延后；没有依赖声明/锁文件变化，不重复冻结安装。T1按任务提交，阶段仍进行中，不合并/推送直到非延后任务和阶段回归完成；接续T2/T3。
+
+## 2026-11-27 S2.4-T1专项通过，基础入口改为遵守串行约束
+
+Qdrant索引专项1/1通过，45.800秒（主体38.553秒，data/s24-t1-qdrant-targeted.log），在原180秒父测试及15秒初始化期限内验证幂等upsert、原子READY、旧目标fence；精确清理成功。随后基础108/109、21.697秒（data/s24-t1-t2-unit-5.log），索引CLI早期拒绝及module-load断言通过，唯一失败为百炼40ms超时用例请求数expected 1/actual 0。单独原样运行百炼专项1/1、0.378秒通过（data/s24-t1-bailian-targeted.log）。
+
+发现pnpm test的Node默认仍并行运行文件，与用户明确“严禁并行构建/安装/测试”的本机约束不符。只为基础test脚本补--test-concurrency=1，与已有集成入口一致；40ms超时、请求数严格等于1和全部其他用例/断言不改，测试内部幂等/竞争并发仍保留。依赖声明和锁文件未变，不新增冻结安装要求。该调整是执行调度，不改业务期限或验收条件；接着执行串行基础及完整回归，历史失败均保留。
+
+## 2026-11-27 S2.4-T1索引CLI早期校验修正
+
+Qdrant15秒调整后基础108/109、33.965秒（data/s24-t1-t2-unit-4.log）；新5.5/11.5秒Qdrant HTTP桩及T2四项调用包装测试通过，唯一失败再次为原索引CLI缺配置路径在10秒时stderr为空。原断言和10秒限制未改，不归L1/L2。源码显示入口在try内校验配置前静态导入数据库、Nest身份和完整运行链路；修正为只依赖Zod/路径校验的入口，模式、开发身份、绝对配置路径及embedding文件校验通过后才动态加载运行模块。执行逻辑、错误码及关闭流程保留，并复用module-load hook增加缺配置/production拒绝时不加载Nest/Prisma/runtime的断言。
+
+此修正属于T1回归阻塞处理，不扩展业务范围或选择新技术。类型检查、Lint通过，正在以原180秒父测试/15秒初始化总期限运行失败索引专项（data/s24-t1-qdrant-targeted.log），通过后再执行完整回归。此前日志均保留；T1/T2尚未提交或标完成。
+
+## 2026-11-27 S2.4-T1回归失败定位与Qdrant调整
+
+新增HTTP/数据库专项5/5通过（data/s24-t1-targeted.log，3.529秒）；随后补充实际API装配缺配置503用例，已进入完整回归。第二次基础104/105、8.139秒，唯一失败为OpenAPI测试路径清单未列新路由，已保留精确路径相等断言并补入/api/v1/analyses；第三次105/105、8.831秒通过（data/s24-t1-unit-2.log、unit-3.log）。此前HTTP桩和索引CLI失败在原限制下通过，不覆盖第一次失败。类型检查、零警告Lint、OpenAPI生成通过；7份文档107项本地文件链接通过。
+
+第一次完整`test:integration`136/137通过，689.444秒（data/s24-t1-integration.log）。唯一失败为既有S2.3 job-index首次ensure的UPSTREAM_TIMEOUT；新建分析及全部其他用例通过，基础Qdrant创建5322.6ms、Outbox死信181.502秒、Langfuse持久化通过。失败的本轮集合/队列/DB已精确清理，manifest cleaned=true；未宣称T1完成。
+
+归属核验后服务端白名单计时确认该集合PUT耗时11.929918秒，超出当前10秒；超时后立即回查404、稍后PUT成功，详细时间序列见[诊断](research/s24-qdrant-2026-11-27.md)，忽略目录保留脚本/JSON。沿用用户已授权“适当放宽Qdrant”，单请求上限进一步为15秒，原15秒初始化/清理及全部操作/任务总期限、取消、重试层数不变；其他服务及父测试时限不变。保留5.5秒HTTP桩，补11.5秒响应覆盖；接着执行验证，不以重复无改动全量碰运气。历史L1/L2及原5秒性能目标保留。
+
+原生6333无监听，未启停/未执行native对照。等待T1全量期间仅另写T2独立ModelCaller/单元草稿，未接入运行图；后续基础检查可能覆盖两任务代码，但T2须单独记录/提交，不能混称T1回归验证了模型业务图。
+
+## 2026-11-27 S2.4-T1实现与验证中
+
+接续feature/s2.4-profile-matching，起点5db9eb0工作区干净。增加真实analysis快照、owner范围创建HTTP、服务端安全配置冻结、AnalysisConfiguration不可变版本及简历/corpus/Rubric/configuration外键；corpus沿用已合并owner/versionName。任务/Outbox同事务；同key同请求先重放原任务，配置轮换不换输入；合成领取入口保持拒绝真实任务。尚未标完成或合并。
+
+已执行：Prisma generate/validate成功，db:deploy两次及status通过，15条迁移已应用；类型检查与Lint曾通过。编写测试期间两次括号语法错误、Lint两处未await test、后加SQL拒绝测试的Prisma JsonValue输入类型错误均逐项修正，不修改有效测试标准。
+
+第一次`pnpm test`为102/105，22.029秒，原日志data/s24-t1-unit.log保留：OpenAPI过期（新增接口尚未generate）；百炼HTTP桩超时路径expected request delta 1实际0；索引CLI原10秒内stderr为空，预期INDEX_RUNTIME_FAILED。后两项不归L1/L2，未修改期限、断言或旧实现。首次openapi:generate被新SQL拒绝测试的TS2322阻断（data/s24-t1-openapi-generate.log），修正为Schema校验后的JSON输入后重跑。后续结果另记，不覆盖旧失败。
+
+真实服务专项与完整回归尚待执行；原生Qdrant仍依用户手动启停、无监听不启动。真实模型/embedding调用、人工指标及目标环境验证继续按路线图延后。没有依赖/锁文件变更，没有操作master、前端或第三方消息。
+
+## 2026-11-27 S2.3合并推送，S2.4接续
+
+S2.3-T9=0ce6ab55625f5ef8529205af4427904c295018d2已--no-ff合并develop，合并e0ccfa7aba565b89cd3f6e5ac22c904a7a9a4e63；origin/develop同值，origin/feature/s2.3-job-recall=0ce6ab5，推送成功。S2.3待维护者统一验收，真实调用/人工标注/原生对照与目标环境限制保留；master及前端未操作。合并后工作区干净，从develop创建feature/s2.4-profile-matching，按-d清理已合并本地S2.3分支，远端保留。
+
+S2.4状态进行中，仅阶段启动，尚无新业务代码。按用户已授权连续开发至S3.3、阶段间自主新会话继续的方式，准备新会话接续T1；本会话在交接后停止写工作区，不与新会话并发修改。新会话先读任务/架构/契约与实际代码，按任务检查/提交，真实模型T9继续按延后表处理，不重复确认D1–D11。
+
+交接要点：14条迁移已应用，9个Docker服务运行；最终基础103/103、全量131/131（782.746秒），OpenAPI/typecheck/Lint通过。Qdrant单请求10秒是用户明确授权的新规则，其余期限/断言保持；原生6333未监听不能启停。正式rubric-v1在开发owner下保持AI_DRAFT/PENDING_REVIEW与既有hash，不能删。最终资源核验只剩开发owner/正式Rubric，队列空、集合空；历史孤立policy仍保留。L1/L2及全部历次失败见前文，不能扩大归因。
+
+实现接口：JobCorpusRepository以owner/versionName存快照（不是自动latest）；RecallService与CandidateRepository已提供内部召回/冻结，SNAP接线时需真实TaskInput版本绑定。现analysisInputSnapshot仍仅synthetic，真实分析输入/创建HTTP、产物、图和临时finalize待S2.4。当前任务预算与fence/graph线程机制可复用，真实索引已显式按embeddingVersion选择能力；百炼仅HTTP桩、无正式Key/实际索引语料。只改启动文档无需重复业务测试，检查diff和链接后提交。
+
+## 2026-11-27 S2.3-T9阶段回归完成，待统一验收
+
+S2.3非延后任务实现完成并按T1–T8提交；T9同步README、架构、部署/测试、需求与JD实现状态。已交付工程链路：100条合成JD与字典/语料快照、关键词/向量/RRF、版本集合/alias与真实索引任务处理器、补建请求幂等、冻结候选、百炼HTTP适配器及本地显式消费/对账、人工标注格式/Recall@K脚本。没有新增HTTP接口，分析图接线留S2.4。
+
+最终检查：typecheck、零警告lint通过；基础103/103通过（12.853秒，data/s23-t6-t8-unit.log）；OpenAPI一致性通过。最终`pnpm run test:integration`131/131通过、0失败/跳过，782.746秒（data/s23-t9-integration.log），覆盖最终城市冻结条件；Docker集合创建5879.9ms在授权10秒内，Outbox死信184.610秒在原窗口内。此前131/131共用回归、所有专项及历史失败分别保留。迁移generate/validate/deploy两次/status通过，14条；没有依赖声明变化，不重复冻结安装。文档12份206项本地文件链接与git diff --check通过。
+
+归属核验后只读资源检查（data/s23-final-resources.json）：仅开发owner=1；Job/JobVersion/JobIndexTask/JobIndexRequest/JobCorpusVersion/CandidateSet/Candidate/AnalysisTask/Resume/FileAsset=0；4正式队列ready/unacked=0；Qdrant集合空。正式rubric-v1 hash=6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d、AI_DRAFT/PENDING_REVIEW未修改。旧孤立policy未动，没有删除卷/数据库/配置。
+
+延后/未执行：真实百炼Key与正式embedding重建、人工标签/质量指标、目标服务器及L1/L2解除按原路线图延后；原生Qdrant6333未监听，依用户手动管理约定未启停，native对照如实记未执行，统一验收补做。历史API L1、HTTP桩超时、清理DEPENDENCY_UNAVAILABLE等逐次记录保留；新清理修正不扩大期限。状态改待验收，按授权--no-ff合并develop并推送阶段分支/develop；master与前端不操作，随后新会话继续S2.4至S3.3。
+
+## 2026-11-27 S2.3-T9阶段收尾准备
+
+T4补建/恢复边界bc4a62a、T5召回/RRF与清理修正30ca3b8、T6冻结候选deb8a9e、T7百炼适配器53e811a、T8格式/评测脚本a318a53已分别提交。最后基础103/103、类型/Lint及OpenAPI一致性通过；正在运行最终完整test:integration（data/s23-t9-integration.log），不提前改阶段状态。整理README、架构§7、需求实现状态、JD历史边界、部署与测试入口；不改变需求/验收、不补虚假质量数据。
+
+只fetch origin develop，local/remote均c50faf91fd662562ce1d4f7fc589911e1a84ee86；未操作master或前端。用户已授权阶段完成后--no-ff合并develop并推送阶段分支/develop，以及自主下一阶段会话，后续在检查完毕后执行。原生未监听、不自行启停，真实百炼Key/索引重建、人工标注/Recall指标与目标服务器按原延后安排。历史故障记录完整保留。
+
+## 2026-11-27 S2.3-T8标注格式与Recall@K脚本（标注/指标延后）
+
+新增人工相关性格式与说明、真实运行输入格式、macro/micro Recall@K计算及recall:evaluate命令。拒绝未完整标注的冻结语料、重复/未知岗位、query/corpus hash不一致、非人工声明/非百炼实测声明、降级运行；无相关岗位单列null与排除数，不算100%。文件上限10MiB，错误安全输出。provenance只是声明，不能由文件自动证明人工/实测，文档要求维护者保留可审查来源。
+
+typecheck、lint及基础103/103通过，计算测试验证正例/无正例、截断、重复、缺标和假来源拒绝；测试对象是算术fixture，不生成评测数据文件或实测指标。`pnpm run recall:evaluate`无参数预期退出1且仅安全错误码（data/s23-t8-cli-missing.log），命令接线核验通过。未提供人工标注与真实embedding运行，未执行实际质量评测，不填占位指标；无真实服务/迁移/依赖/HTTP变化。按T8提交格式/脚本，阶段回归T9继续。
+
+## 2026-11-27 S2.3-T7百炼适配器及显式运行入口（真实调用延后）
+
+依据本轮官方同步embedding文档（来源/文件hash见research/bailian-embedding-2026-11-27.md），新增text-embedding-v4 HTTP适配器与显式64–2048支持维数、最多10条/保守8192 UTF-8字节每条、输入脱敏、模型/条数/index/维数/有限值校验、float/base64解码、2MiB响应上限、禁止重定向和适配器内重试。使用Node既有fetch/Zod，无新增依赖，不选择实际地域/Key；真实本地文件配置要求绝对路径、64KiB上限与币种一致，默认CLI拒绝loopback测试endpoint。
+
+新增tasks:consume:index、index:reconcile显式入口（本地开发身份，production拒绝），接入真实处理器、隔离区与现有发布/对账；不匹配的embeddingVersion在领取/对账前保留待执行，不花attempt/恢复预算。API/默认synthetic消费不改为真实兜底。配置与CLI缺项只输出安全码。
+
+typecheck/lint通过；基础103/103含HTTP桩/本地配置/CLI拒绝边界通过；131/131全量覆盖真实索引链路及未配置embedding版本拒绝，原生未运行未对照。真实Key/付费调用、百炼实际向量索引重建与质量指标按路线图延后，未注册正式合成embedding目标。文档/链接/diff核对后按T7提交，不能把桩测试当真实服务可用。
+
+## 2026-11-27 S2.3-T6冻结候选实现与验证完成
+
+T6增加CandidateSet/Candidate及不可变冻结触发器：同task唯一、成员版本/排序唯一、owner复合外键，live fence/租约/graph/cancel/deadline下同事务校验corpus/成员内容并冻结；重放内容相同复用setId，冲突拒绝。load验证内容hash与逐行快照，查询文本脱敏，空候选如实保存；新增显式城市条件在冻结时再次检查。真实分析输入绑定/图恢复消费在S2.4接入，本阶段只验证已有合成任务上的数据库执行权。
+
+迁移generate/validate/deploy两次/status通过，14条已应用；typecheck、lint通过。基础最终103/103通过，12.853秒（data/s23-t6-t8-unit.log）；此前131/131完整集成已覆盖主要冻结实现，最终城市校验专项`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/candidates.test.js`1/1通过，39.429秒（data/s23-t6-final-targeted.log）。无HTTP/依赖变更，无额外安装；文档与diff检查通过。按T6提交，阶段终检继续覆盖最终代码。
+
+## 2026-11-27 S2.3-T5完成验证，T6/T7共用回归通过
+
+`pnpm run test:integration`131/131通过、0失败/跳过，793.182秒（data/s23-t5-t7-integration.log），包含补建、候选冻结、索引重试/版本隔离、真实召回/清理及既有全部用例；Docker集合创建6047.8ms，Outbox DLX181.909秒。之前清理失败及HTTP桩超时完整保留，不归L1/L2。各用例本轮资源精确清理成功。
+
+T5类型/Lint、基础最终100/100（包含后续草稿单元）、真实召回专项及上述全量通过，按任务提交向量/RRF、显式降级、有效版本复查和15秒清理对账修正。原生6333未监听，native对照未执行、不自行启停，仍待维护者统一对照。没有真实embedding/人工质量结果。T6城市冻结校验与T7配置/CLI拒绝补测、T8脚本是在本轮build后添加，须另行构建验证，不能宣称已由本全量覆盖。阶段保持进行中。
+
+## 2026-11-27 S2.3-T5清理复核、T6候选冻结专项及T7桩验证
+
+清理修正后db:generate/db:validate、typecheck、lint通过；`pnpm test`100/100通过，20.723秒（data/s23-t5-cleanup-unit.log），含清理失联/丢回复不延长原deadline测试，以及T7百炼HTTP桩（float/base64、维数/index、非法响应、429/503、重定向拒绝、响应上限、取消/超时/脱敏）。没有真实Key/付费调用，合成端口不作正式目标。
+
+`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/recall.test.js`清理复核1/1通过，43.790秒（data/s23-t5-cleanup-review.log），新清理hook完成精确资源移除，前次130项129通过的失败保留。T6迁移202611270007_s23_candidates在项目归属核验后deploy两次/status通过，14条up to date；候选专项1/1通过，5.763秒（data/s23-t6-targeted.log）。验证活fence下并发冻结唯一、空候选、内容冲突、跨owner、取消/旧fence、成员与集合不可变、SQL失败原子回滚及脱敏查询保存。真实分析图接线仍在S2.4，测试只使用真实DB上的合成AnalysisTask。
+
+T7依据本轮[百炼官方文档](research/bailian-embedding-2026-11-27.md)实现text-embedding-v4、显式维数与工作空间HTTPS endpoint，配置只读本地文件，消费/对账CLI不提供合成兜底；embeddingVersion不匹配在领取/对账前defer而不消耗预算。T5/T6/T7按任务分开提交，开始共用当前编译产物执行完整`pnpm run test:integration`（data/s23-t5-t7-integration.log）；各任务最终状态须待结果，原生未启动仍未对照。
+
+## 2026-11-27 S2.3-T5全量清理故障及最小修正
+
+`pnpm run test:integration`130项129通过/1失败，665.885秒（data/s23-t5-integration.log）。唯一recall测试的after hook在Qdrant exists返回DEPENDENCY_UNAVAILABLE时退出，manifest=6fd329cb-a97a-4807-b53e-09bf40ae2ae4保持cleaned=false；不是L1/L2，不以之前专项通过覆盖。旧清理助手未捕获可恢复传输错误，没有利用原15秒窗口继续对账。
+
+修正test/support/index-cleanup：每个精确spec仍15秒总窗口，所有请求共享原deadline，存在性/删除响应丢失仅对既有可重试TaskFailure继续对账；归属失败、元数据拒绝立即失败；到期保留清单并报未确认。新增故障测试检查read失败→delete已完成但reply失败→确认缺失、所有尝试相同deadline、归属拒绝和永久错误不重试。没有放宽生产/测试期限或把清理失败忽略。
+
+编译前先用本轮data/s23-recall-cleanup-current.mjs读取上述唯一manifest，核对固定owner UUID、合成spec与确定性岗位版本ID范围，拒绝存在分析任务/正式Rubric/简历数据，再核验项目PostgreSQL/Qdrant归属、metadata及删除结果。只清理这两个owner下4个合成版本及任务/Outbox、指定集合；成功后该manifest标cleaned=true，未操作其他项目或原生Qdrant。
+
+全量期间编写的T6候选冻结与T7百炼适配器/CLI草稿仍未验证。当前仅生成其类型供源码检查，T6迁移尚未部署；先复核T5清理修正再继续，后续结果单独追加。
+
+## 2026-11-27 S2.3-T5真实召回与基础复核通过
+
+`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/recall.test.js`1/1通过，24.501秒（data/s23-t5-recall.log）；在真实PostgreSQL/Qdrant上发布/执行索引，多chunk聚合、冻结语料排除新岗位、owner payload过滤、稳定重放、city/limit、显式不可用/未READY降级与同分截断拒绝通过。本轮集合、任务、岗位/owner清理完成，测试embedding仅合成，不报告真实检索质量。
+
+最终typecheck、零警告lint通过；`pnpm test`98/98通过，7.598秒（data/s23-t5-unit-final.log），此前HTTP桩超时不覆盖、不归L1/L2。开始完整`pnpm run test:integration`（data/s23-t5-integration.log）。原生未监听，未启停，原生对照未执行；其他后续任务暂未标完成。
+
+## 2026-11-27 S2.3-T5向量召回/RRF检查进行中
+
+T4已提交bc4a62a，继续T5草稿：exact Qdrant查询仅过滤冻结corpus/owner/private/索引版本，最高chunk分聚合岗位、默认50向量候选；RRF最多20并稳定并列排序。候选返回前两路都再次回查PG有效发布成员/hash/显式城市；显式降级原因且不返回伪向量rank。数据库/预算预留/取消/总deadline失败不能被降级吞掉。结果增加完整indexSpec，维数/版本可追溯；同分在chunk上限处被截断时明确失败/按配置降级，避免任意选择。无HTTP、依赖或迁移变化。
+
+typecheck、lint通过；`pnpm test`98项97通过/1失败，26.886秒（data/s23-t5-unit.log）。新召回/RRF全部通过，唯一原index-vector HTTP故障测试TimeoutError，**非L1/L2**；未改原限制/断言。随后`node --test --test-concurrency=1 dist/test/index-vector.test.js dist/test/recall.test.js dist/test/rrf.test.js`7/7通过，6.465秒（data/s23-t5-unit-review.log），未复现，不覆盖原失败。开始真实SQL/Qdrant专项（data/s23-t5-recall.log），尚未记录结果。
+
+## 2026-11-27 S2.3-T4补建与索引故障边界检查完成
+
+数据库/索引专项`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/index-backfill.test.js dist/test/integration/job-index.test.js`2/2通过，42.161秒（data/s23-t4-resume-targeted.log），含补建no-op并发/重放/回滚及实际upsert后故障持久重试、预算累计、alias维数切换。`pnpm run test:integration`129/129通过、0失败/跳过，605.790秒（data/s23-t4-resume-integration.log）。每项精确清理报告完成，正式Rubric未动。原生6333未监听，native全量按用户约定未执行，不自行启停；历史基础92/93中的L1与此前所有失败保留。迁移/类型/Lint已通过，文档/diff检查通过；无依赖或HTTP变化。
+
+T4 no-op请求审查遗留已修正并按任务提交；真实百炼装配仍属于T7，不宣称真实向量质量。等待完整回归期间仅编写未构建的T5测试/实现草稿及读取T7官方文档，没有并行构建/测试。T5草稿单独保留，接着验证。阶段仍进行中，不提前合并/推送。
+
+## 2026-11-27 S2.3-T4接续开发：补建幂等与索引恢复边界
+
+用户继续开发授权后从干净feature/s2.3-job-recall、8931a30接续。按路线图T4补齐已记录的no-op请求缺少幂等绑定：新增JobIndexRequest独立不可变映射，已有同目标也持久绑定key/hash/task；重放返回首次任务不切回旧目标，发布与补建共用锁并拒绝跨操作复用key；新建任务/目标/Outbox/映射仍同事务。13号迁移202611270006_s23_index_request只新增表/约束，目标任务删除时级联映射；未记录的历史no-op无法追溯补写。
+
+新增数据库专项覆盖并发no-op、旧请求重放不覆盖新目标、跨owner/FK、UPDATE拒绝、请求记录SQL失败回滚与重入。扩展原真实索引测试：实际upsert后注入响应丢失，按同任务RETRY_WAIT重放、累计模型预算、点数不增、维数不同的集合完成后alias切换并保留旧集合。未改原超时/断言，沿用已授权Qdrant10秒。
+
+执行PostgreSQL归属核验通过；db:generate、db:validate、db:deploy两次、db:status均通过（13条）；typecheck、lint通过。`pnpm test`93项92通过/1项原API启动8秒L1，22.888秒（data/s23-t4-resume-unit.log），不覆盖此前L1。新数据库/索引专项运行中，结果后续追加。6333无原生监听，按既有授权记未执行，不自行启动。
+
+## 2026-11-27 S2.3-T4授权修复收尾
+
+最终当前源码typecheck、零警告lint通过，文档相对文件链接4份107项及git diff --check通过。只读data/s23-repair-resources.mjs先核验PostgreSQL/RabbitMQ/Qdrant及六观测服务归属/健康，再读取：Job/JobVersion/JobIndexTask/JobCorpusVersion/Resume/FileAsset=0，4正式队列ready/unacked=0，Qdrant集合为空，rubric-v1 hash仍6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d。结果保存在忽略的data/s23-repair-resources.json。未删除旧孤立policy、正式Rubric或任何卷/本地配置。
+
+修复效果：Qdrant单请求10秒在本轮真实5318.2ms创建及5.5秒HTTP桩上验证通过，任务总deadline/取消保持；完整128/128通过解除“最新Docker完整回归失败”这一当前阻塞。原生对照未执行、历史L1冷启动及T4功能审查余项仍保留，不代表S2.3阶段已完成或生产性能保证。阶段分支本地提交保存修复；未合并/推送、未操作master/前端或发送第三方消息。
+
+## 2026-11-27 S2.3-T4 Qdrant授权修复完整回归通过
+
+`pnpm run test:integration`128/128通过、0失败/跳过，604.423秒（data/s23-repair-integration.log）。Docker基础集合创建5318.2ms，实测超过旧5秒、在授权10秒内成功；新索引链路、Checkpoint/fence、Langfuse及所有原回归通过，Outbox死信窗口182.122秒。支持本次Qdrant预算调整，不能解释所有历史异常或宣称L1/L2永久解除。Worker/观测本轮仅增强安全诊断，旧UNKNOWN和传输丢失未复现，不称已定位根因。
+
+之前基础93项92通过/1项L1冷启动失败、服务缺失专项7/7失败继续保留；服务就绪后专项11/11通过不覆盖这些历史。没有调整非Qdrant时限/断言，无依赖、迁移或HTTP契约变化，不重复安装/迁移/OpenAPI独立命令（基础原OpenAPI测试通过）。原生Qdrant6333未监听，本轮`test:integration:native-qdrant`未执行，不自行启动；原生对照是阶段余项，不能据本次Docker全量称S2.3整阶段完成。T4 no-op backfill run审查遗留、T5未验证草稿与T6–T9仍按此前记录待续。
+
+最后typecheck/lint、资源归属/残留与文档检查在收尾执行，结果后续追加。只保存当前阶段修复提交，不合并未完成阶段，不操作master/前端。
+
+## 2026-11-27 S2.3修复专项通过，完整回归启动
+
+`infra:up`与`observability:up`成功，九服务全部healthy后重跑四文件专项：11/11通过、0失败/跳过，136.426秒（data/s23-repair-targeted-ready.log）。Checkpoint/fence全部子项、新索引真实队列/upsert/READY/回滚/旧目标隔离、Langfuse均通过；Docker基础集合创建2647.5ms。本轮新索引集合/alias/队列/DB及恢复线程清理报告完成。Worker UNKNOWN与观测丢失未复现，只能记录本轮通过，不能宣称历史根因被诊断增强修复。
+
+已启动`pnpm run test:integration`（data/s23-repair-integration.log）完整门禁，结果待追加。只读检查6333无监听，原生Qdrant未启动，按用户管理约定不自行启停，原生全量对照待服务可用后执行。
+
+## 2026-11-27 S2.3修复期间恢复测试服务
+
+Docker Desktop官方启动后经历starting，随后running；engine版本29.9.3。只读Compose清单显示本项目九容器均exited。使用既有受控`pnpm run infra:up`（项目/服务检查）成功启动本项目PostgreSQL/RabbitMQ/Qdrant并等待healthy；随后执行`pnpm run observability:up`，脚本在启动前核对容器、网络及持久卷归属，启动本项目六观测服务。未删除卷/数据库、修改本地凭证或操作原生Qdrant。启动过程不证明此前间歇超时根因已修复，服务就绪后仍须原断言专项及完整回归。
+
+## 2026-11-27 S2.3修复基础检查及服务缺失记录
+
+`pnpm run typecheck`、`pnpm run lint`通过；`pnpm test`93项92通过/1失败，56.141秒（data/s23-repair-unit.log），唯一原API启动8秒L1；新增5.5秒Qdrant响应、取消/总deadline、安全cause及观测传输分类断言通过，未放宽非Qdrant限制。
+
+四文件专项（checkpoint-fence/infrastructure/job-index/observability，data/s23-repair-targeted.log）7项0通过/7失败，13.261秒：Docker Desktop Linux engine pipe不存在，PostgreSQL/RabbitMQ连接拒绝、实例归属核验无法通过，未进入索引/图/观测业务验证。与此前运行中的间歇故障区分，不标修复失败或通过；无本轮集合/owner/队列创建。`docker version`确认engine不可用后，使用官方`docker desktop start --detach --timeout 30`成功发起启动，待项目实例/健康/归属核验后继续。未操作原生Qdrant。
+
+## 2026-11-27 S2.3-T4按维护者新授权开始修复
+
+维护者明确指示“Qdrant这个可以适当放宽超时限制。开始修复吧”。在干净feature/s2.3-job-recall、b6b5c71基础上继续；仅Qdrant请求上限从5秒调到10秒，依据已确认6.459/5.673秒服务端响应。SDK、新索引适配器及索引测试客户端共用常量；原总deadline/取消、15秒初始化与清理总期限、数据库/RabbitMQ/Langfuse时限及父测试断言不变。路线图新增授权例外，历史L2原5秒性能核对不自动解除。
+
+同时补充Worker fixture的lock/claim/execute阶段耗时与白名单cause分类（不输出raw异常），Langfuse的最后传输失败阶段/原因/状态/耗时（不改变导出/失效行为）。目的是定位非Qdrant失败，不把诊断增强称为已修复。新增测试验证旧5秒以上响应可接受、总期限/取消仍有效、安全诊断不泄露异常内容；观测原故障用例增加分类断言。
+
+本轮typecheck、lint通过；基础测试正在运行，专项及完整回归结果后续追加。没有开启并行构建/安装/测试、改变服务配置、启停原生进程或操作master/前端。
+
+## 2026-11-27 S2.3-T4修复可行性只读复核
+
+维护者询问是否可以修复后，核对feature/s2.3-job-recall基线c1ca520、工作区干净，读取现有规范/失败记录/相关实现，并在项目归属核验后只读提取历史服务日志。Qdrant服务端两次集合PUT最终200，但耗时6.459秒/5.673秒，确实超过原5秒客户端预算；当前Docker I/O等待明显。不能因此把Worker UNKNOWN或Langfuse transport失效全部认定为磁盘根因。C盘仅3.39GiB可用，不足直接容纳历史约22.1GiB的Docker VHD；未迁移/删除配置或启停服务。详见[修复可行性复核](research/s23-repair-assessment-2026-11-27.md)。
+
+本轮只做可行性诊断与文档记录，没有已验证的代码修复；完整回归门禁仍未解除。Worker首次领取前的具体异常、Langfuse传输失败分类及持久化延迟仍待定向诊断，不把旧专项通过改写为修复成功。未修改源码/依赖/Schema/配置，未重复类型/Lint/业务测试；文档链接与diff检查后保存记录，不合并/推送阶段。
+
+## 2026-11-27 S2.3停止交接与保存提交
+
+T4审查实现保存为e6d8bbf，未完成；T5向量查询/RRF/显式降级草稿另作本次保存提交，只有typecheck/Lint通过，没有T5行为测试、真实召回验证或完成声明。当前分支feature/s2.3-job-recall；T1=bb600a4、T3=1c14fab、T2=bfc776f。没有合并develop、推送阶段分支或操作master/前端。依照下文已命中的停止条件1结束，不再继续工具调用；后续先解决/界定恢复与观测失败及新索引门禁，保留原验收标准再恢复S2.3-T4，连续目标S3.3尚未完成。
+
+## 2026-11-27 S2.3收尾源码与资源核验
+
+最终当前源码（含T5草稿）`pnpm run typecheck`、`pnpm run lint`均通过；T5没有行为测试，仍未验证，最后基础91/91与完整128项结果属于T4编译产物，不冒称覆盖T5。文档文件链接检查通过，git diff --check通过。T4无依赖/迁移/HTTP契约变化，冻结安装、迁移和OpenAPI独立命令未重复执行，基础测试内原OpenAPI一致性检查通过。
+
+完整失败套件结束后再执行只读资源脚本，PostgreSQL/RabbitMQ/Docker及原生实例归属核验通过：Job/JobVersion/JobIndexTask/JobCorpusVersion/Resume/FileAsset=0，正式rubric-v1 hash仍6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d；四正式队列ready/unacked=0，两个Qdrant集合列表为空、版本1.20.2。未操作旧孤立policy，无卷/配置删除。本次只读结果不解除任何失败门禁。
+
+收尾将T4实现与T5草稿分开按审查提交保存；停止条件已满足，不再继续实现、运行全量或操作服务。后续接手须先复核本记录的失败、T4 no-op run幂等遗留及T5未测边界，不把审查提交当成任务完成。
+
+## 2026-11-27 S2.3-T4最新完整回归未通过，按停止条件保留审查工作
+
+`pnpm run test:integration`128项122通过/6失败、0跳过，693.785秒（data/s23-t4-integration.log）。失败逐项：
+
+- 原无Checkpoint恢复子项在旧Worker首次claimed之前退出，phase=delivery/category=other/code=UNKNOWN、finished=interrupted，及父项；本轮**不是已证实的P1008**，不能从此前故障推断同根因。
+- 原Docker Qdrant createCollection 5秒超时及父项，保持L2记录。
+- 新索引测试首次集合PUT触发UPSTREAM_TIMEOUT，未执行后续断言；不扩大为L2。
+- Langfuse accepted=6/exported=1/transport lost=5，原lost=0断言失败，不归L1/L2。
+
+Outbox/DLX（182.063秒）、其余Checkpoint/消费者/对账、语料/关键词、岗位/文件和任务检查通过；新索引cleanup hook及其他测试均报告精确清理完成。此前原生24/24通过不覆盖本次失败。T4正式全量原生命令**未执行**：已有原生专项成功及首次失败记录，但最新全量出现非Qdrant的恢复/观测故障，当前不能通过切换向量实例证明完整门禁满足。没有提高超时、跳过断言、修改fsync/卷/数据库/本地配置或启动/停止原生Qdrant。
+
+经过本轮默认全量/专项、原条件复核与资源只读检查，尚无可证实且不改变原验收约束的最小修复。依赖T4的T5/T6/T7及后续分析阶段不能继续；依照路线图§5“检查失败”与停止条件1，保留T4审查工作及T5草稿后停止，等待维护者处理或明确新的诊断范围。不是请求重复确认D1–D11，也不将真实Key延后作为阻塞原因。T1 bb600a4、T3 1c14fab、T2 bfc776f已提交；T4按审查提交保存但未完成，T5仅草稿，S2.3保持进行中，无阶段合并/推送，master及前端未操作。最终源码检查、资源核验和保存提交结果后续补记。
+
+## 2026-11-27 S2.3-T4全量进行中的观测失败及审查遗留
+
+本轮Langfuse记录accepted=6/exported=1/transport lost=5并断言失败（data/s23-t4-integration.log），不归L1/L2。新增Docker索引专项同样失败且hook完成精确清理；完整错误仍待套件汇总。继续暂停实现，不放宽限制、不调整服务配置、不反复覆盖失败。
+
+审查尚待完成的边界（未宣称交付）：T4 backfill当前只在新建任务时绑定run派生幂等键；目标已相同的no-op返回不会单独持久保存该run键，因此历史no-op run后来重入不能依赖这段代码获得完整的旧run隔离保证，后续应补齐设计/测试或收窄文档描述。T4真实adapter消费CLI及常驻对账装配待T7。T5草稿尚无行为测试，候选回查/降级/召回配置与持久预算仍需完整审查；不能以能编译等同可用。当前本地依赖与已应用12条迁移保留，无环境重置。
+
+## 2026-11-27 S2.3-T4全量再次出现恢复失败，暂停新增实现
+
+data/s23-t4-integration.log全量运行期间再次出现既有无Checkpoint恢复子项及父项失败，具体错误待runner汇总。没有用此前24/24专项通过覆盖新失败。暂停新增实现并保留未验证T5草稿（RecallResult/RRF、向量查询、回查发布版本、显式关键词降级服务），T5尚无测试或完成声明。T5对job-index.vector/index.repository/recall契约的新增方法写于T4 build结束后，不属于本轮编译产物；后续检查须重新build。此前T4源码与测试未因新失败放宽限制。
+
+## 2026-11-27 S2.3-T4原生专项复核通过，开始全量门禁
+
+上述原生四文件专项24/24通过、0失败/跳过，200.776秒（data/s23-t4-review-native.log）；新索引用例64.662秒，实际覆盖真实RabbitMQ重复投递仅一次attempt、Qdrant点数不增、READY原子提交/SQL回滚、目标变化时旧有效fence拒绝提交、显式对账恢复与失效fence拒绝；既有Checkpoint、消费者、发布回归均通过。清理报告本轮索引metadata/collection/alias、队列和DB全部完成。此前两次创建超时未复现，不宣称环境已修复，不改原测试期限。开始`pnpm run test:integration`全量Docker门禁（data/s23-t4-integration.log），原生全量随后串行执行，结果后续追加。
+
+## 2026-11-27 S2.3-T4 Docker/原生索引专项失败与只读核验
+
+第二次Docker索引专项0/1，36.286秒（data/s23-t4-index-docker-2.log）：新适配器首次PUT集合请求UPSTREAM_TIMEOUT（单次5秒），未到重复投递/READY断言。原生对照`node --env-file=infra/.env --env-file=infra/.env.qdrant-native --test --test-concurrency=1 dist/test/integration/job-index.test.js`同处失败0/1，50.769秒（data/s23-t4-index-native.log）。两个target均由原归属核验通过，清理hook核对metadata后删除本轮精确集合/alias/队列/owner/任务，data/s23-index-runs清单均cleaned=true；没有启动/停止原生进程。**新索引专项失败不直接归L2**，未改测试断言、原5秒请求/总期限或基础设施配置。
+
+最终`pnpm run typecheck`、`pnpm run lint`通过；`pnpm test`91/91通过，12.185秒（data/s23-t4-unit-final.log），包括新增HTTP桩的429/503分类、无内部重试、期限、元数据/实例归属拒绝。T4仍未完成。
+
+只读脚本data/s23-t4-resource-check.mjs先核验PostgreSQL/RabbitMQ/Docker Qdrant归属及原生路径/进程，随后读取（结果data/s23-t4-resource-check.json）：Job/JobVersion/JobIndexTask/JobCorpusVersion/Resume/FileAsset全0；正式rubric-v1哈希仍6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d；4正式队列ready/unacked均0；Docker与原生均1.20.2、集合0。只读GET返回正常不能证明集合创建符合5秒限制，也不能证明具体磁盘根因。
+
+再做一次有界原生专项复核并覆盖被T4改动的既有恢复/消费者/发布链路：`node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --env-file=infra/.env.qdrant-native --test --test-concurrency=1 dist/test/integration/checkpoint-fence.test.js dist/test/integration/consumer.test.js dist/test/integration/job-publication.test.js dist/test/integration/job-index.test.js`（data/s23-t4-review-native.log），结果待追加。未执行T4全量Docker/native命令，先解决专项门禁；无依赖/迁移/HTTP Schema变化，不重复安装或迁移。T5以后尚未实现。
+
+## 2026-11-27 S2.3-T4实现与首次验证
+
+T2已提交bfc776f。T4新增版本化集合/元数据、UTF-16安全分块与确定性point ID、真实JobIndexHandler、显式能力选择、原子READY+产物+终态+收据、缺目标补建/别名切换命令；消费者默认仍为synthetic，实际真实适配器装配待T7。Qdrant请求单次5秒与调用方总deadline/取消合并，无适配器内重试，失败交持久任务重试；保留默认SDK兼容检查，不修改原VectorService。新适配器使用1.20 REST Schema并检查服务端版本，原因是安装SDK的有限timeout middleware会替换调用方signal，无法传播任务取消。没有新增依赖。
+
+首次typecheck、lint通过；`pnpm test`90/90通过，25.205秒（data/s23-t4-unit.log）。随后增加runtime显式reconcile包装及HTTP故障测试，须在最终检查再次覆盖。`pnpm run build`后Docker索引专项首次失败（data/s23-t4-index-docker.log），新测试namespace不符合既有`^s12\\.t[3456]\\.[a-f0-9]{32}$`约束，在建队列/owner/collection前退出；仅改新测试为既有允许的s12.t4.UUID命名，未放宽拓扑校验。第二次build+专项进行中，结果后续追加。未把本任务或真实索引可用性标完成。
+
+## 2026-11-27 S2.3-T2完整复核通过，T1/T2/T3本地实现保留
+
+第二次`pnpm run test:integration`127/127通过、0失败/跳过，610.052秒（data/s23-t2-integration-review.log）。Checkpoint/fence、Langfuse、本轮关键词与语料、Outbox和所有原回归通过；Docker Qdrant集合创建4126.5ms。此前122/127中P1008、Langfuse及L2失败完整保留，未改原测试超时/断言或恢复/观测实现，不宣称基础设施根因修复或解除L1/L2。T2基础83/83、专项1/1及后续含T3基础88/88通过，文档链接/结构与diff检查通过；无HTTP/依赖/迁移变更，无需相应生成/安装。
+
+T3已独立提交1c14fab（仅依赖已完成T1 bb600a4），T2现按任务提交；阶段保持进行中，未合并/推送。T4前置架构§4.2/§7与消费者、预算、对账、Qdrant1.20.0 SDK契约已阅读，已编写分块/集合契约与有界Qdrant适配器草稿，**未构建、未验证、未接入真实处理器**，不纳入T2提交。原生Qdrant未启停，正式语料/真实embedding仍未导入或调用。
+
+## 2026-11-27 S2.3-T3独立端口检查通过，T2完整复核进行中
+
+T2非L1/L2专项原命令6/6通过，45.384秒（data/s23-t2-failure-review.log）：Checkpoint/fence全部子项与Langfuse通过。没有修改基础设施/恢复/观测源码、测试超时或断言；本次未复现，不宣称根因修复，也不覆盖此前127项中的5项失败。已启动第二次完整`pnpm run test:integration`（data/s23-t2-integration-review.log），T2仍待该回归结果。
+
+按路线图T3仅依赖T1，独立实现EmbeddingPort/EmbeddingExecutor及仅测试注册的确定性合成向量。单次/全部尝试总期限（含reserve及退避）、最大尝试、分类指数退避+jitter、token/费用预算、并发槽、联系方式遮盖和维数/条数/有限数值验证；未报告/失败调用usage为null。未settle的调用保留并发槽，禁止超时后与旧调用重叠。详见[embedding边界](embedding.md)。
+
+`pnpm run typecheck`、`pnpm run lint`通过；`pnpm test`88/88通过，12.478秒（data/s23-t3-unit.log），含T3五项脱敏/可复现合成、重试预算、非法维数/usage、期限与挂起reserve、取消与未settle故障测试。T3无外部服务、迁移、HTTP或依赖变化；不把真实百炼调用/索引/人工质量验证标完成。T3按独立任务提交；T2工作与失败记录保留，阶段不合并/推送，T4尚未实现。
+
+## 2026-11-27 S2.3-T2完整回归失败结果与专项复核启动
+
+`pnpm run test:integration`127项122通过/5失败、0跳过，634.543秒（data/s23-t2-integration.log）。失败：S1.4-T7无Checkpoint恢复子项在**旧Worker首次claimed之前**退出，安全诊断为phase=delivery/category=database/code=P1008，以及父项；Langfuse TimeoutError；Docker Qdrant原createCollection超时及父项（L2）。此前对进程退出/锁释放边界的检查只是假设，最终异常未支持该假设，因此没有修改任何恢复代码或测试等待/断言。P1008与Langfuse不归入L1/L2。
+
+语料与关键词新用例、其他消费者/Checkpoint、Outbox/DLX（182.120秒）、对账、文件与任务检查通过，套件结束且本轮各测试报告精确清理完成。没有把本轮失败用T1的126/126通过覆盖。开始按原编译产物、原超时/断言串行复核：`node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/checkpoint-fence.test.js dist/test/integration/observability.test.js`，结果待追加。基础设施/恢复/观测源码和原测试均无修改。
+
+## 2026-11-27 S2.3-T2关键词实现与回归中的非L1/L2失败
+
+T1已提交bb600a4。T2新增RecallQuery与keyword-overlap-v1参数契约，以及PostgreSQL快照技能数组精确求交；回查owner/发布状态/内容hash，按技能交集数降序、jobId/versionId稳定排序，默认50上限，只有显式city才过滤。无HTTP接口、迁移或依赖变更。
+
+已执行typecheck、lint通过，`pnpm test`83/83通过，11.428秒（data/s23-t2-unit.log）；`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/keyword-recall.test.js`1/1通过，21.017秒（data/s23-t2-keyword.log）。专项覆盖上限、并列、别名去重、城市/空技能、owner、旧快照/新版本和已删除版本剔除；只清理本轮独立owner记录。
+
+随后`pnpm run test:integration`运行中（data/s23-t2-integration.log），S1.4-T7的confirmed process exit / restart without checkpoint用例出现失败（2147.855ms）及父项失败，**不归L1/L2**。具体异常待runner结束输出后分析；旧执行挂起换thread与带Checkpoint恢复等子项通过，清理报告本轮记录/线程已移除。暂停后续实现，保留T2与尚未验证的T3 embedding端口/故障测试草稿；没有并行构建/安装/测试，没有更改既有测试断言/超时。
+
+## 2026-11-27 S2.3-T1检查完成，按任务提交
+
+`pnpm run test:integration`完整126/126通过、0失败/跳过，587.864秒（data/s23-t1-integration.log），包含新语料用例和既有Checkpoint/fence、RabbitMQ、Langfuse、Outbox/DLX（原窗口180.812秒）、任务、岗位与文件回归。Docker Qdrant创建3865.7ms；既有L1/L2未因此解除。此前基础81/82的L1失败、首次Lint失败仍保留，不以完整集成通过覆盖。
+
+T1已执行db:generate、db:validate、db:deploy两次、db:status、typecheck、lint、pnpm test、数据库专项与完整集成；文档链接/diff检查通过。未改依赖，不重装；无HTTP变更，不新增OpenAPI产物。原生对照本任务未执行（本任务新增行为只涉及PostgreSQL，T4/阶段回归再按路线图对照）；正式目标/真实embedding与质量验证仍延后。只提交T1的15个文件；T2查询与测试草稿未构建、未运行、单独保留供下一任务验证。阶段仍进行中，未合并/推送。
+
+## 2026-11-27 S2.3-T1数据库专项通过，完整回归进行中
+
+`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/job-corpus.test.js`1/1通过，35.659秒（data/s23-t1-corpus.log）。独立owner下100条合成JD经确认/发布入库；重入复用任务/Outbox；跨owner与草稿拒绝；快照冲突/不可变及字典升级保持旧结果通过。结束时重新核验归属并精确清理本轮owner、语料、岗位、索引目标/任务与Outbox，data/s23-corpus-runs对应manifest标cleaned=true；正式rubric未动。
+
+`pnpm run test:integration`串行回归进行中，期间只编写未构建的T2关键词查询/测试草稿，不并行安装、构建或运行其他测试。Docker Qdrant本轮createCollection=3865.7ms且CRUD通过；这不是解除L2的连续目标环境回归。只读核验发现6333由D:\qdrant-x86_64-pc-windows-msvc\qdrant.exe监听；未启停原生进程，T1未调用向量库新能力，原生对照留在涉及Qdrant的T4及阶段回归执行。
+
+## 2026-11-27 S2.3-T1基础测试记录
+
+`pnpm run lint`修正类型导入后通过；`pnpm test`82项81通过/1失败、0跳过，49.789秒（data/s23-t1-unit.log）。唯一失败是原process.test的API启动8秒用例（Child api did not start），按已有L1记录，不称全绿；本轮新增两项字典/100条JD确定性与引用验证均通过。未改原超时/断言。文档本地文件链接4份54项及git diff --check通过。随后执行`node --env-file=infra/.env --test --test-concurrency=1 dist/test/integration/job-corpus.test.js`，结果待追加。
+
+## 2026-11-27 S2.3-T1语料与字典实现，验证进行中
+
+执行交接后核对工作区干净，feature/s2.3-job-recall起点4f08917，与交接一致。已阅读AGENTS、CONTRIBUTING、路线图§5/§6、需求、架构§7、接口及既有岗位发布实现。新增100条合成中文JD生成/重入导入、skills-zh-v1精确技能归一化与JobCorpusVersion不可变私有快照；发布仍走S2.2确认/发布服务，保留真实任务/Outbox。语料快照保存字典、发布清单哈希与原归一化技能，升级字典不修改旧结果。说明见[job-recall](job-recall.md)。
+
+已执行：PostgreSQL项目/服务/卷归属核验通过；db:generate、db:validate、typecheck通过；db:deploy首次应用202611270005_s23_job_corpus、第二次无pending，db:status共12条且up to date。首次lint失败4处consistent-type-imports，已修为import type后零警告通过。基础测试正在运行，数据库专项/完整集成尚未执行，结果后续追加，不提前称通过。
+
+边界：未改依赖声明/锁文件，无新增HTTP接口；正式语料尚未导入，因为正式embedding/index目标仍待后续任务，本轮测试只使用独立临时owner的fixture目标，不注册为正式目标。真实embedding、质量标注与目标服务器验证按路线图延后。原生Qdrant未启停，master及前端未操作，未发送第三方消息。
+
+## 2026-11-27 S2.2已合并推送，S2.3开始
+
+S2.2-T10提交8fe857f已用--no-ff合并develop，合并c50faf91fd662562ce1d4f7fc589911e1a84ee86；origin/develop同值，origin/feature/s2.2-jd-rubric=8fe857f65ed14b5a8eba0b9a28630c53da5cd46b，推送成功。S2.2待统一验收，L1/L2和真实中转/人工审核延后仍保留；master未切换/修改/推送。合并后工作区干净，从develop创建feature/s2.3-job-recall；已合并本地S2.2分支按-d清理，远端保留。
+
+S2.3已复核路线图T1–T9、架构§7及D3，开始阶段准备，尚无召回代码。沿用用户连续开发到S3.3及每阶段可自主开新会话授权，准备在新会话继续；本会话随后停止修改工作区，避免并发改动。
+
+交接：Node24.22.3/pnpm12.23.0，11条迁移；正式rubric-v1在开发owner下且PENDING_REVIEW，禁止清除。最终DB仅开发owner/正式Rubric，岗位/文件/索引任务0；4正式队列空，Qdrant集合0。原生Qdrant由用户手动管理，缺失按未执行记，不能启停。慢盘停顿诊断与逐次失败在此前progress；最近完整123/125仅Qdrant L2，基础79/80仅API L1，类型/Lint/OpenAPI通过。
+
+S2.2模型适配器、本地HTTP桩及岗位全链路已实现；真实Key/中转调用、百炼真实embedding、人工标注及目标服务器均延后。S2.3发布语料需使用S2.2发布服务，不能把fixture-only目标作为正式索引；后续按任务契约实现，遇路线图明确停止条件才停。阶段启动仅文档变更，链接/结构/diff检查，不重复无变化的业务测试。
+
+## 2026-11-27 S2.2-T10阶段交接完成，待统一验收
+
+已完成S2.2全部非延后实现及阶段交接：草稿/要求/确认/不可变发布→真实JobIndexTask+Outbox待执行，Rubric六维完整加载，受限模型端口/JD建议、兼容模型HTTP桩、岗位HTTP和同源OpenAPI。T10保留前会话README/architecture/testing修改，修正API/契约/需求/JD文档的过时状态；新增观测测试安全阶段诊断，原5秒HTTP与所有验收断言不变。状态改为待验收，按授权合并develop并推送阶段分支/develop；master不操作。
+
+本轮检查：
+
+- `pnpm run typecheck`、`pnpm run lint`最终通过，零警告；首次诊断Lint失败与修正见前条。
+- `pnpm test`80项79通过/1失败，32.619秒；唯一原API 8秒冷启动失败按L1记录，不称全绿。前会话T9基础80/80及本轮其他测试通过不覆盖此失败。
+- `pnpm run openapi:check`通过；依赖声明/锁文件本轮未改，T8/T9冻结安装已有记录，本轮不重复安装。
+- `pnpm run test:integration`125项123通过/2失败、0跳过，553.291秒（data/s22-t10-integration.log）；唯一Docker Qdrant原5秒create超时及父项按L2接受。此前非L1/L2失败已完整保留，本轮Checkpoint/fence、消费者、Langfuse、Outbox（DLX182.858秒）及岗位/文件/任务专项全部通过。
+- 文档本地文件链接8份91项及git diff --check通过。
+- 回归后核验PostgreSQL/RabbitMQ/Qdrant实例归属：正式4队列ready/unacked=0、Qdrant集合0，Job/Resume/FileAsset/JobIndexTask=0；仅开发owner及正式rubric-v1保留，hash=6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d、PENDING_REVIEW（data/s22-t10-resources.json）。未删历史孤立policy或正式Rubric。
+
+延后/限制：真实中转Key/模型结构化能力验证、百炼真实embedding与索引、人工审核/标注及目标服务器回归未执行，按路线图延后；S2.3前真实任务不标READY。原生Qdrant未操作。L1/L2未解除，间歇基础设施停顿不是已永久修复。S2.3及后续仍未完成。
+
+远端检查首次fetch包含尚不存在的feature/s2.2-jd-rubric而失败；改为fetch origin develop成功，local/remote develop均b66131e，阶段远端分支本次首次创建。后续提交/合并/推送结果另记。
+
+## 2026-11-27 S2.2-T10基础检查及L1记录
+
+首次Lint因新增观测诊断包装Error未保留cause被preserve-caught-error拒绝；已改为记录安全stage/耗时后原样rethrow，未关闭规则。最终typecheck、零警告lint通过；`pnpm test`80项79通过/1失败，32.619秒（data/s22-t10-unit.log），唯一API启动8秒用例失败，按既有L1单独记录。代码未改业务处理器、SDK、预算或配置。随后单独执行openapi:check与完整test:integration，不让已接受L1误阻断其余检查，结果待追加。
+
+## 2026-11-27 S2.2-T10失败专项复核与安全诊断
+
+执行 `node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/checkpoint-fence.test.js dist/test/integration/consumer.test.js dist/test/integration/observability.test.js`：18项17通过/1失败，121.286秒（data/s22-t10-handoff-targeted.log）。Checkpoint及消费者全部通过，Langfuse再次TimeoutError，不归L1/L2。
+
+只读探针核验观测容器/网络/卷归属通过（3.404秒），原5秒项目API读取200（72.8ms），无法由裸TimeoutError确定读项目/观测/清理哪个HTTP阶段超时。因此仅在observability集成测试增加安全stage/elapsedMs/timeout诊断，不输出URL、Key、正文或原始异常，不改请求次数/5000ms/断言。`pnpm run build`后原observability专项1/1通过（11.920秒），本次未复现，不能宣称已证明根因或修复基础设施。
+
+已启动串行typecheck/lint/pnpm test/openapi:check及完整test:integration阶段门禁，避免安装/编译/多轮测试并行负载。T10文档8份91个本地文件链接有效、git diff --check通过。前会话既有三份文档修改完整保留；正式Rubric仍待审核，真实中转及百炼验证未执行。
+
+## 2026-11-27 S2.2-T10续接与前轮完整回归结果
+
+维护者要求本会话继续，已核对前会话idle、当前feature/s2.2-jd-rubric/da71b6a；保留README/architecture/testing三份未提交T10文档。T6–T9已由前会话提交，正式rubric-v1已入库，真实中转/embedding验证仍延后。没有重做已完成任务或把旧T4阻塞直接当作当前停止结论。
+
+接收前会话仍运行的 `pnpm run test:integration`，未并发启动新测试/编译。最终125项115通过/10失败，821.997秒（data/s22-stage-integration.log）：Checkpoint暂停PowerShell子进程超时及父项；消费者4项（重复消费者/心跳/旧代ACK/提交后强杀IPC）及父项；Qdrant原5秒create超时及父项；Langfuse读取超时。Qdrant按既有L2，其余不归L1/L2。岗位HTTP/草稿/发布/持久化和Rubric通过；既有Outbox/重试及其他组结果保留原日志。
+
+T10已对照实现修正文档过时的“岗位/上传路由未实现”等描述，阶段仍进行中。当前按原命令参数与原断言串行复核失败的checkpoint-fence/consumer/observability专项；未改配置、超时、租约、服务或任何测试断言。待结果后决定是否能够执行阶段完整回归与合并。
+
+## 2026-11-27 S2.2-T9岗位HTTP实现与专项验证，阶段回归中
+
+新增POST/GET jobs、版本详情/PATCH编辑、confirm/publish/suggestions路由，可信owner检查jobId/versionId一致，版本响应不返回owner/内部执行字段。发布202返回jobVersionId/taskId，草稿编辑发布版派生新版本；列表稳定cursor。字段错误details仅path/code，无原始值；伪造引用400、越权404、未确认409、缺模型/索引目标503，不注册假模型兜底。JOB_API_ENABLED仅本地开发，配置文件绝对路径、严格Schema、Key/URL不入库。
+
+检查：首次typecheck因optional配置的exactOptionalPropertyTypes失败，修正为允许显式undefined；首次lint未使用投影变量失败，修正后通过。最终typecheck、零警告lint、OpenAPI generate/check通过；真实HTTP/PostgreSQL专项6/6通过（5.035秒），覆盖草稿→要求→确认→发布→PENDING任务、幂等、分页、跨owner、字段安全错误、建议不变更数据库与真实API装配。后补建议通过实际HTTP路由测试，最终基础80/80通过（10.675秒）；新增模型依赖冻结安装通过，7份文档65个本地链接有效。
+
+阶段pnpm run test:integration已启动（data/s22-stage-integration.log）。当前既有Checkpoint/fence与消费者多个用例失败，未归L1/L2，待完整异常及清理结果；T9保存实现但不宣称阶段回归通过。真实中转API Key/实际模型支持、人工标注及目标机器验证仍延后；S2.3真实索引未开始，发布任务保持待执行。T10及阶段合并/推送尚未完成。
+
+## 2026-11-27 S2.2-T8兼容模型适配器本地验证完成（真实中转延后）
+
+ChatOpenAI1.8.5的ModelPort实现从本地受控配置读取baseURL/Key/model/modelConfigVersion，不入库；显式JSON Schema、禁用LangChain和OpenAI两层自动重试、请求signal/timeout与响应字节上限、禁止重定向。发送前遮盖常见联系方式且保留证据UUID/UTF-16位置；未知usage/cost为null，SDK/HTTP原始异常不出日志。环境开启LangSmith/verbose/OpenAI调试时失败关闭，观测使用项目白名单span。
+
+官方registry与发布包文档核对Node>=22/core^1.5.0/MIT，现有组合兼容；新增SDK7.64.0解析在锁文件，原直接core/graph/Zod版本不变。首次导入typecheck发现上游可选zdrEnabled/modelKwargs声明不兼容，新增仅d.ts/d.cts补丁允许undefined，未改运行JS、skipLibCheck或peer策略；patch-commit与冻结安装通过。T7期间的安装/编译交叉失败已独立记录。
+
+本地真实HTTP桩专项1/1通过（1.745秒），覆盖请求JSON Schema/模型名、脱敏、429/503/400、非法JSON/结构化不符、响应超限、超时/取消、缺usage；断言每次失败只有一次网络请求。最终typecheck、零警告lint、pnpm test80/80（10.675秒）、OpenAPI check通过，65个本地文档链接有效。真实Key/中转站能力验证未执行，按延后表留统一验收，不宣称真实模型可用。依赖与风险见dependency-compatibility。
+
+## 2026-11-27 S2.2-T7模型端口与JD建议完成，T8适配器准备
+
+T7共享LangChain消息/Schema的ModelPort与有界ModelExecutor，分类重试+jitter、单次及总期限、调用/token/费用预留、并发和一次修复共用预算；未结束调用保留并发槽防止重叠重试，持久预算接口待S2.4接任务fence。JD只读取授权草稿，等长遮盖联系方式，按原文和发送文本双重校验引用；不写回草稿、确认或要求。观测使用既有白名单extract span；未知usage/cost保持null，不填0。
+
+typecheck通过；首次lint因类型导入失败，修复后零警告通过；模型/JD合成故障专项8/8通过，覆盖重试/一次修复、预算、挂起预留、总期限、取消、UNSETTLED槽、伪造/跨版本引用、联系方式及草稿不变。完整pnpm test78/78通过，10.874秒。准备T8安装与一次构建交叉，构建读到暂态未补丁声明失败；安装后核对原core补丁在位并串行重跑通过，未改严格设置或patch。后续依赖变动与T8新增声明问题另记。
+
+未执行真实模型/人工标注，T7测试假模型仅在测试注入，无生产默认假实现。尚未注册JD抽取HTTP（T9）。T8已核对并安装@langchain/openai1.8.5，Node>=22/core^1.5.0/MIT与当前环境兼容，冻结安装通过；官方包文档/声明明确ChatOpenAI、baseURL与json_schema。实际导入时发现上游exactOptionalPropertyTypes声明冲突（zdrEnabled/modelKwargs），正以最小仅类型补丁处理，未关闭skipLibCheck或忽略peer。T8真实中转调用继续延后。
+
+## 2026-11-27 S2.2-T6正式Rubric导入与读取完成
+
+专项排查完整回归119/119通过后恢复本阶段。执行rubric:import开发owner的resources/rubrics/rubric-v1.json首次replay=false、第二次replay=true，随后rubric:load成功；6维30等级、reviewStatus=PENDING_REVIEW，内容哈希6d958ebc4be30bab8cbe7a68b6ff96d0135cc88104bf901cacda7b3dc176648d。真实数据库逐维加载核对L1–L5及20/40/60/80/100，并与受控JSON完整比较一致。该正式版本保留在开发owner下，不作为临时测试记录删除。
+
+本项typecheck、零警告lint通过，pnpm test70/70、0跳过（10.437秒）；正式CLI重复导入/加载和逐维读回专项通过。此前T6仅保存草案的未执行项自此补齐；仍为AI起草、待统一验收审核，不宣称批准或模型质量达标。未调用真实模型/embedding，未做人工审核/标注，依照延后规则保留。无依赖/迁移改动；阶段继续进行中，下一项T7。
+
+## 2026-11-27 S2.2-T4基础设施专项结论与完整复验通过
+
+专项报告完成，见[故障诊断](research/infrastructure-diagnosis-2026-11-27.md)。未修改业务代码、服务配置、原超时/验收断言；证据确认共享持久化路径出现过严重同步停顿，但无法由历史日志确定最后一次DLX从路由发现到目标持久化/客户端接收的具体延迟位置，不声称修复了已证明的消息丢失。
+
+实际检查：原Outbox专项10/10通过（255.624秒，DLX181.686秒）；原完整pnpm run test:integration119/119通过、0失败/跳过（595.408秒，DLX183.303秒，Docker Qdrant创建4265.6ms）；typecheck、零警告lint通过；pnpm test70/70通过、0跳过（22.493秒）。两份文档17个本地文件链接与git diff --check通过。
+
+复验后核验Rabbit/Postgres/Qdrant实例归属：仅4条正式队列、ready/unacked均0；Qdrant集合0；数据库只保留原开发owner，Job/Rubric/Resume/FileAsset/DiagnosticRecord均0；两个独立诊断manifest.cleaned=true。已知旧孤立policy继续保留，其精确UUID模式不匹配正式及本轮队列，不盲删。未操作其他项目或原生Qdrant，未迁移数据、删除卷/数据库/配置，未清理C盘或关闭其他程序。
+
+当前最近完整回归已通过，允许恢复原S2.2任务流程；这是本轮回归门禁解除，不是长期环境稳定或L1/L2解除。阶段仍进行中、未合并推送，T6正式Rubric导入及T7–T10、S2.3–S3.3仍未完成。优先改善存储：E/D/F同机械盘，C仅约3.3GiB空闲，现有Docker VHD约22.1GiB，需先提供容量足够的SSD/NVMe/目标机器再制定备份与受控迁移；不以增大190秒窗口换取通过。首次管理观察超时、raw源码下载连接重置等诊断失败保留在前条/报告，不隐藏。
+
+## 2026-11-27 S2.2-T4基础设施故障专项排查（维护者明确授权）
+
+维护者在原会话授权专项排查；续接会话已completed/idle，当前feature/s2.2-jd-rubric、HEAD4fd039c、初始工作区干净。不改变D决策/验收窗口、不修改master或前端。报告见[基础设施诊断](research/infrastructure-diagnosis-2026-11-27.md)。
+
+关键证据：故障时PostgreSQL checkpoint同步耗时121.783秒、单文件60.436秒，同期RabbitMQ CLI net tick遗漏及10秒心跳丢失；Docker I/O full avg60约26%–27%。项目/依赖/约22.1GiB Docker VHD在E盘机械盘，D/E/F同物理盘；C为NVMe但只剩约3.3GiB，未迁移或清理。当前无Rabbit告警、九服务healthy，但不据此否定历史停顿。具体磁盘/VHD/分页/其他负载占比未分离。
+
+读取broker配置180000ms，核对官方v4.4.0源码blob b79a3154fdca46423055c445aacbcb7cc6edf71e；历史失败队列也在180.001秒后发现路由，日志不证明已持久化/客户端收到。独立合成诊断恢复绑定后180.036秒收到同messageId及rejected x-death；321次get最长RPC2.176秒、Node最大事件循环延迟569ms。首轮可选管理HTTP观察超时，实验未进入且已清理；第二轮观察错误单独记录，业务窗口未变，CLI快照补充源队列pending证据。
+
+原Outbox专项node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/outbox.test.js：10/10通过、0跳过，255.624秒，DLX子项181.686秒。末次精确资源核对：4条正式队列均空，两个诊断manifest.cleaned=true；Job/Resume/DiagnosticRecord均0、owner仅开发主体；已知孤立policy仍保留，不凭前缀删除。所有诊断文件保存在忽略data/infra-diagnosis-20261127。没有启停原生Qdrant/服务、改WAL/fsync/超时、删卷/库/凭证或声称问题已稳定修复。
+
+原完整pnpm run test:integration已启动用于确认回归门禁，结果待追加；本轮只改诊断文档，未新增依赖/迁移/业务代码，不额外编写镜像实现的测试。raw GitHub读取两次连接重置后通过官方contents API取得固定版本源码，失败保留。尚未解除阶段阻塞或标记T4完成。
+
+## 2026-11-27 S2.2-T6仅保存AI草案，未导入
+
+T6按需求六维起草30个等级，带行为标准/证据门槛/全版本唯一featureId及20/40/60/80/100分值，元数据AI_DRAFT/PENDING_REVIEW。用已编译rubricVersionSchema只读校验JSON通过（6维、30等级），文档相对链接检查通过。未执行正式导入及加载专项，任务未完成；原因是T4可靠性依赖已触发停止条件。T5实现保存159abd2，当前阶段仍进行中，不合并推送。
+
+检查与范围收口：从src移出的未完成T7草稿保留于忽略data目录；当前受控源代码最终typecheck/lint通过，基础和完整回归以此前逐次记录为准，保存文档/JSON不再重跑服务测试。无真实模型/embedding、人工审核或部署验证。待维护者处理上述阻塞后从T6未执行项续接。
+
+## 2026-11-27 S2.2-T5实现保存（整体可靠性阻塞未解除）
+
+T5导入/加载与CLI、合成Rubric测试保存为独立提交。typecheck/lint最终通过；基础70/70、Rubric专项1/1及最终完整回归中该专项通过，命令/耗时与完整失败见前条。CLI正式文件导入未执行；测试只显式允许SYNTHETIC且精确清理，没有注册默认版本。package.json仅新增两条命令，依赖声明/锁文件未变，不需要重新解析依赖；无新迁移。
+
+T4已保存47c6f52，完整回归非L1/L2阻塞仍存在，不合并/推送。停止后只保存已准备工作和证据，不继续后续业务开发。
+
+## 2026-11-27 S2.2在T4可靠性回归处停止，保留实现与未验收草案
+
+最终联合完整回归 `pnpm run test:integration`119项115通过/4失败/0取消，553.540秒（data/s22-t45-integration-requeue.log）。失败为Docker Qdrant createCollection原5秒超时及父项（L2），另有既有Outbox quorum DLX用例恢复binding后在原190000ms receive窗口内未收到消息及父项（非L1/L2，子项211.463秒）。最后基础 `pnpm test`70/70通过，10.075秒。T4发布专项与T5 Rubric专项在该完整回归中均通过；不据此把阶段标为待验收。
+
+**停止依据**：路线图§5“必须停止并等待维护者”第1条。Outbox可靠交付是岗位发布及后续索引/分析的依赖；本轮已出现多次跨数据库/队列/观测的非L1/L2失败，最后仍有broker死信窗口未满足。尚无证据支持一个不改变已验证行为/验收条件的代码修复；不能增加190秒窗口、降低断言或扩大L2来继续。需要维护者协助确认并恢复本机Docker/RabbitMQ运行条件，或确认单独的故障诊断/修复范围后复验；不要求重新确认D1–D11。
+
+保留范围：
+
+- T1 f853374、T2 2089631、T3 35d0ed7已按任务提交，并各有基础/专项/完整回归记录。
+- T4发布事务、目标关系、真实RabbitMQ验证及最小测试同步/脱敏诊断保留为未验收提交；11条迁移已应用，不回滚或删除数据。
+- T5 Rubric导入/精确加载实现、CLI、合成专项已验证，但整阶段受上述依赖失败阻塞，保留实现，不注册测试Rubric为默认。
+- T6的resources/rubrics/rubric-v1.json与审核说明仅为AI起草/PENDING_REVIEW文件，尚未执行正式导入/加载专项，不标完成。
+- T7只曾准备未接线草稿，最后typecheck发现usage累计类型错误，未完成测试；已精确移入忽略的data/s22-t7-unverified-draft供后续参考，不进入src或提交为能力。T7–T10及S2.3–S3.3均未完成。
+
+清理与限制：最终各专项记录本轮资源清理成功；只读数据库复核Job/JobIndexTarget/本轮owner、Resume/FileAsset/Rubric均0。旧孤立policy `s12.t3.d175a1d5332d41dbac3eae8965643b7c.tasks.reliability.v1` 缺少精确创建清单，仍保留，不凭前缀删除；默认resume policy未改。data/s22-residual-audit.json与清理记录仅本机保留；本轮无真实简历、API Key或模型数据。原生Qdrant未启停；正式Rubric未入库；无前端/master修改，无阶段合并或推送。
+
+后续从当前feature/s2.2-jd-rubric恢复，先处理此可靠性阻塞、复验原命令，再续T6导入、T7/T8模型和T9 HTTP/T10阶段交接。真实调用、人工标注与目标服务器仍按原延后表，不用占位结果补齐。
+
+## 2026-11-27 S2.2-T4/T5联合回归失败、最小测试修复与清理核对
+
+联合完整回归（data/s22-t45-integration-final.log）：89项74通过/14失败/1取消，644.114秒。新增发布测试在consumer deferred后立即get消息，broker尚未完成重投导致assert.ok(delivery)失败；另有RabbitMQ clear_policy/installTaskPolicy管理失败、Prisma事务启动超时、PostgreSQL 57014语句超时、Langfuse/PostgreSQL归属检查失败、上传500、retry父项180秒超时及后续发布失败。上述均非L1/L2，不以容器healthy或专项通过替代完整回归。容器只读诊断显示九服务running/healthy，无法据此判定根因；未改超时/配置/数据卷。
+
+最小测试修复：发布测试复用既有消费者测试的有界重投等待模式（5秒内50ms轮询，最终仍断言实际redelivered消息）；不把关闭本地socket误当broker完成重排队。补写data/s22-publication-runs精确UUID/队列/owner清单，以便今后失败核查。此改动后的typecheck/lint通过；build后发布+岗位模型+Langfuse专项14/14通过，60.826秒（data/s22-t4-final-diagnostic.log）。再次pnpm test70/70通过，10.075秒（data/s22-t45-unit-final.log）；修正后的完整回归仍在执行。
+
+上一轮发布清理在clear_policy后中断，确实留下1个Job/2个owner及其版本/任务。只读审计保存data/s22-residual-audit.json；依据精确owner ID、20:56:21Z创建时间、唯一job ID、fixture-only-v1快照且无其他业务资源，已精确删除该轮记录，owner残留0（data/s22-publication-cleanup-record.json）。其他最近s15/s17 manifest均cleaned=true；简历/文件/Rubric计数0。
+
+诊断命令更正：两次list_policies诊断误传name/pattern列参数，rabbitmqctl不接受，不能据此说RabbitMQ仍不可用。去掉列参数后命令成功，未见T4 policy，但存在孤立s12.t3.d175a1d5332d41dbac3eae8965643b7c.tasks.reliability.v1；本轮旧Outbox测试没有manifest，无法仅凭名称证明归属，暂保留，不按前缀删除。真实回归中的clear_policy/installTaskPolicy错误仍按原输出保留。
+
+## 2026-11-27 S2.2-T4诊断复验与T5专项
+
+增加脱敏诊断后 `pnpm run build` 及同一checkpoint-fence专项5通过/0失败，33.886秒（data/s22-t4-fence-diagnostic.log）。本次未复现，仍不宣称已定位前两次claimed前退出；未改业务逻辑或测试窗口。重新启动完整回归以保留诊断证据。
+
+T5 Rubric导入服务/CLI已实现同版本同内容幂等、不同内容拒绝、完整六维L1–L5精确读取、合成版本显式隔离。`node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/rubrics.test.js`1通过/0失败，2.774秒，owner及测试Rubric精确清理。该测试只包含明确标记的合成Rubric，无默认注册。命令只输出版本/内容哈希/计数，不输出原始异常或配置。
+
+联合typecheck/lint通过；随后 `pnpm test`70项69通过/1失败，19.011秒（data/s22-t45-unit.log），唯一原API 8秒冷启动用例失败，按L1单独记录；其他包括新增deadline竞态测试通过。原生Qdrant未操作。T4/T5尚未提交，正式Rubric仍未导入。
+
+## 2026-11-27 S2.2-T4完整回归出现非L1/L2失败，定位中
+
+T4真实PostgreSQL/RabbitMQ发布专项6通过/0失败，18.134秒（data/s22-t4-publication.log）；包括确认/目标缺失、Outbox真实SQL失败全回滚、并发幂等、真实队列deferred无ACK、旧fence/版本/目标拒绝READY；资源精确清理。最终typecheck/lint再次通过。
+
+完整 `pnpm run test:integration`118项115通过/3失败，590.965秒（data/s22-t4-integration.log）；失败为既有Checkpoint/fence两子项在claimed前退出及父项。Docker Qdrant本轮创建3103.0ms通过，不能把该失败归L1/L2。无代码改动直接执行 `node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/checkpoint-fence.test.js`：5项3通过/2失败，61.108秒（data/s22-t4-fence-recheck.log），此次变成另一个同thread无checkpoint恢复用例在claimed前退出，资源仍精确清理。
+
+原fixture丢弃handler异常，父测试只报告Worker ended before claimed。增加仅测试用脱敏IPC诊断（startup/delivery阶段、database/lease/schema/other类别及有限格式错误码；不输出message/SQL/配置）并把finished disposition纳入诊断；未改任何超时/断言/租约。正在复验，T4未提交，后续阶段不得当作该回归已经通过。
+
+T5服务/CLI和T6正式草案文件在工作区准备，尚未导入正式规则或提交；这轮诊断编译包含这些未装配模块，未更改数据库迁移/生产处理器。
+
+## 2026-11-27 S2.2-T4确认与发布事务实现，验证中
+
+T3已提交35d0ed7。T4新增确认标记服务、同事务发布内容哈希/真实JobIndexTask/当前JobIndexTarget/Outbox及owner范围发布幂等。服务器索引目标必须显式配置；同key同版本重放原taskId，即使后续配置改变也不替换冻结目标。新增索引状态提交入口核对任务fence/租约/receipt authority、岗位版本及当前目标；无生产处理器接入，默认消费者仍不领取真实任务。存储测试显式opt-in领取真实kind只用于验证fence，并未生成embedding。
+
+`db:generate`、`db:validate`、ownedPostgres归属核对、`db:deploy`两次、`db:status`通过，11条迁移；类型检查、零警告Lint及 `pnpm test`70/70通过（10.624秒）。真实PostgreSQL/RabbitMQ发布专项与完整回归待追加。没有放宽原租约、超时或消息ACK规则；没有新依赖、真实模型/向量调用、前端/master修改。
+
+## 2026-11-27 S2.2-T3完成：草稿编辑与发布版复制
+
+完整 `pnpm run test:integration`112项110通过/2失败，502.711秒（data/s22-t3-integration.log）；唯一Docker Qdrant createCollection原5000ms超时及父项按L2记录，其他通过。回归后ownedQdrant校验归属并只读查询集合总数0；各测试本轮合成记录/队列精确清理。基础70/70、类型/Lint与草稿专项5/5结果见前条；相对文档链接与git diff --check通过。T3按任务提交，阶段继续进行中，真实模型及人工/目标环境仍延后。
+
+T4发布事务与当前索引目标关系在工作区准备；尚未应用新增迁移、未纳入T3提交，T3全量保持T3编译产物/数据库环境。未修改前端、master或原生Qdrant。
+
+## 2026-11-27 S2.2-T3草稿编辑服务与专项通过
+
+T2已提交2089631。T3新增草稿创建/正文/元数据/要求增删改/权重服务，owner来自可信身份；编辑已发布版本创建新草稿，以岗位锁分配连续版本号，复制stableId与正文后重绑并逐字校验来源。正文改动不猜测引用新位置，失效则整笔回滚；所有编辑重置硬门槛及权重确认。发布、HTTP、真实模型仍未接入。
+
+已执行 `pnpm run typecheck`、`pnpm run lint`通过；`pnpm test`70通过/0失败，17.641秒。`node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/job-drafts.test.js`：5通过/0失败，3.548秒；覆盖owner防伪、要求编辑/伪造/越界/跨版本、正文引用失效回滚、并发从同一发布版生成新草稿及历史不变；本轮owner/岗位/版本/要求精确清理。完整回归待追加，阶段继续进行中。无新增依赖或迁移，无需冻结安装/迁移检查；真实模型、embedding与人工/目标服务器事项继续延后。
+
+## 2026-11-27 S2.2-T2清理补充核对
+
+完整回归结束后再次通过ownedQdrant核对本项目容器/服务/端口/卷归属，并只读getCollections：集合总数0。未删除其他集合或操作原生Qdrant。
+
+## 2026-11-27 S2.2-T2完成：JD/Rubric持久化与真实版本外键
+
+最终 `pnpm run typecheck`、`pnpm run lint`零警告通过；`pnpm test`70通过/0失败，9.472秒。`pnpm run build`后运行 `node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/jobs.test.js`：7通过/0失败，10.523秒，真实锁等待、不可变发布、owner/FK、事务回滚、Rubric及真实任务无处理器待执行/可取消均通过，精确清理完成。
+
+完整 `pnpm run test:integration`：107项105通过/2失败，531.412秒（data/s22-t2-integration.log）。唯一失败为Docker Qdrant createCollection原5000ms超时及父项；清理对账未报失败，依路线图按已接受L2记录，不能称全绿。其余含新增岗位专项和T1修复后的500ms deadline专项均通过。原生Qdrant对照未执行：T2不涉及向量实现，原生实例仅由维护者管理；不自行启停。迁移generate/validate/deploy两次/status结果见前条，未新增依赖。文档/相对链接与git diff检查通过。
+
+T2按任务提交，阶段仍进行中。T3草稿编辑服务/专项已在工作区准备，仅做无emit类型/Lint预检（通过），尚未编译运行或纳入T2提交；T2全量使用T2编译产物与迁移环境。真实模型/embedding、人工审核及目标服务器继续延后。
+
+## 2026-11-27 S2.2-T2迁移与持久化验证中
+
+T1已提交f853374，当前仍feature/s2.2-jd-rubric，未合并/推送。T2新增Job、JobVersion、独立JobRequirement及owner范围RubricVersion，read repository对持久化JSON重新进行Schema、引用和哈希校验。版本身份和已发布内容受触发器保护，要求写入锁住父版本以序列化发布窗口；real_job_version_id与owner复合外键独立于合成UUID，并由CHECK绑定快照kind/版本。
+
+已执行 `pnpm run db:generate`、`pnpm run db:validate`、核对ownedPostgres项目/端口/卷归属后执行 `pnpm run db:deploy`两次及 `pnpm run db:status`，全部通过，10条迁移且无待执行项。不删除旧数据/卷/配置，未更改已应用旧迁移。首次 `pnpm run typecheck` 失败于新测试把Prisma JsonValue直接重用为写入InputJsonValue；已用已校验document/weights/budgetUsage替代，不用类型断言。基础与集成结果待追加。
+
+T2只提供存储边界；草稿编辑服务、发布事务、正式Rubric导入和岗位HTTP仍按T3及后续任务实现。真实模型/embedding、人工审核/标注及目标服务器继续延后。
+
+## 2026-11-27 S2.2-T1完成：岗位/Rubric契约与真实任务隔离
+
+最终检查：`pnpm run typecheck`、`pnpm run lint`零警告、`pnpm run openapi:check`通过；`pnpm test`70通过/0失败/0跳过，10.659秒；修复后的 `pnpm run test:integration`100通过/0失败/0跳过，510.052秒（data/s22-t1-integration-final.log）。Docker Qdrant创建2305.5ms通过原5000ms限制，各专项完成精确清理；未解除L1/L2，仍按S3.3在目标环境复验。相对文档文件链接与 `git diff --check` 通过。
+
+T1按任务提交，包含已复现并修复的既有deadline/heartbeat交错窗口，失败记录见下文。契约覆盖六维/完整Rubric等级/权重边界/JD引用/真实与合成快照；尚无岗位HTTP、真实索引或模型调用。无依赖变更，不需冻结重装；没有真实服务商Key、人工标注或目标服务器验证。T2模型/迁移及专项已在工作区准备，尚未generate/deploy或纳入T1提交；先等T1全量结束以保持运行中数据库及生成代码一致。阶段仍进行中，未合并推送。
+
+## 2026-11-27 S2.2-T1完整集成失败记录与截止时间竞态修复
+
+完整 `pnpm run test:integration`：100项，96通过/4失败，495.931秒。失败是新增真实快照专项（旧数据库约束job_index_task_snapshot_check仍只允许synthetic）及父项、既有retry总期限专项（runtime预算500ms，ACK实际0/预期1）及父项。本轮Qdrant创建4790.1ms在原5000ms内通过，不记L2失败；本轮各专项报告精确清理完成。完整日志在忽略的data/s22-t1-integration.log。
+
+修正新增测试到T1实际边界后，执行 `pnpm run build` 和 `node --env-file=infra/.env --env-file=infra/.env.checkpoint --env-file=infra/.env.observability --test --test-concurrency=1 dist/test/integration/tasks.test.js dist/test/integration/retry.test.js`：26通过/0失败，67.918秒。没有改500ms预算、8秒会话窗口或断言；该通过不覆盖前次失败。
+
+为复核偶发ACK失败，新增mock Date/setTimeout的确定性竞态测试：心跳先开始、总期限到达、在途心跳再返回ExecutionLeaseLostError。修复前consumer专项5项4通过/1失败，返回TASK_EXECUTION_INTERRUPTED而非受fence保护的超时完成（data/s22-t1-deadline-repro.log）。根因是TaskDeliveryHandler无条件把心跳失败视作基础设施故障，绕过TaskExecutionStore.fail已实现的deadline-capped lease特例。
+
+最小修复仅允许总期限已到且心跳为ExecutionLeaseLostError时尝试原fail事务；该事务仍核对token/generation/leaseOwner/receipt以及租约是否确实截断于deadline，真实fence变更仍拒绝。数据库错误、外部取消均不放行，输出提交/续租条件及所有预算不变。回归测试同时验证数据库失败和新fence拒绝时不ACK。此项为保持既有截止时间验收语义的修复，不扩展任务或放宽限制；修复后检查待追加。
+
+## 2026-11-27 S2.2-T1契约实现与验证中（feature/s2.2-jd-rubric）
+
+接续核对HEAD=c3024f0、工作区干净；已读AGENTS、CONTRIBUTING、路线图§5/§6、需求六维及架构JD/任务/评分章节。新增岗位、要求、六维权重、Rubric完整等级契约与JD文本证据规则；真实job-index快照与synthetic分离。未注册岗位HTTP、未实现数据库迁移或真实索引。
+
+执行记录（不覆盖失败）：
+
+- 首次 `pnpm run typecheck` 失败：Zod issue直接传给addIssue不满足exactOptionalPropertyTypes。改为显式复制安全的code/path/message；后续typecheck通过。
+- `pnpm run lint` 通过，零警告；补充测试后再次typecheck/lint均通过。
+- 首轮 `pnpm test`：69项，67通过/2失败，25.718秒。新增5项全部通过；既有DOCX正常解析报PARSER_TIMEOUT（15.377秒），API启动8秒超时。DOCX不归入L1/L2，未改业务/测试超时或断言。
+- 同代码原命令复核 `pnpm test`：69通过/0失败，9.202秒，原DOCX和API用例通过。原始复核日志在忽略的data/s22-t1-unit-recheck.log；首次输出已在本记录保留。
+- 完整 `pnpm run test:integration` 已启动，结果待追加。新增真实快照延后执行专项起初提前使用T2尚未实施的数据库契约，复核旧迁移发现kind只允许synthetic；测试调整为T1验证真实写入被数据库拒绝且事务无残留，待T2迁移后再验证真实任务保持QUEUED、不ACK、不消耗尝试/恢复预算及可取消。运行中的已编译测试仍含旧版专项，预计会报此失败，将保留实际结果再复验。
+
+T1文档见[jd-rubric](jd-rubric.md)。真实模型/embedding、人工审核、目标服务器均未执行，按路线图延后；T1未新增依赖、未操作前端或master，阶段保持进行中。
+
+## 2026-11-27 S2.1已合并推送，S2.2开始（feature/s2.2-jd-rubric）
+
+S2.1的10个任务提交已由b66131e以--no-ff合并到develop；origin/develop=b66131e，远端feature/s2.1-resume-evidence=9f9f639，均已推送。合并后工作区干净，本地已合并的S2.1分支按CONTRIBUTING用-d清理，远端阶段分支保留；master未切换/修改/推送。首次fetch发生GitHub SSL_ERROR_SYSCALL，第二次fetch成功后才合并，不以旧远端引用代替最新检查。
+
+从更新后的develop创建feature/s2.2-jd-rubric，阶段状态进行中；尚未交付S2.2代码。按用户明确授权新开会话继续S2.2至S3.3，沿用全部既定决策、每任务检查/提交、每阶段合并推送、延后表和停止条件，不额外请求确认。
+
+本机Windows/Node24.22.3/pnpm12.23.0，九个项目Docker服务已启动；原生Qdrant未运行且仅由用户手动管理。S2.1最终基础64/64、集成97/99仅Qdrant L2，集合及合成文件/业务记录无残留。后续真实模型/embedding/人工标注/目标服务器延后项不能伪造完成，具体见路线图。前端仓库未修改，契约以src/contracts及docs/api-contract.md为准。
+
+## 2026-11-27 S2.1-T10 阶段回归与交接（待验收）
+
+S2.1-T1–T9实现、检查与按任务提交完成，T10同步README/架构/测试/API/契约/依赖/部署及进度。阶段改为待验收，按维护者授权用--no-ff合并develop并推送；不操作master。文本抽取不是语义结构化，ParsedResume仅契约/校验器，模型EXTRACT留S2.4。
+
+| 检查 | 本轮结果 |
+|---|---|
+| pnpm run typecheck / pnpm run lint | 通过，零警告 |
+| pnpm test | 64通过、0失败、0跳过，9.569秒 |
+| pnpm run openapi:check | 通过，Schema与产物一致；新增上传/列表/详情与文件reason |
+| pnpm run test:integration | 99项：97通过、2失败、0跳过，632.630秒；唯一失败为Docker Qdrant createCollection原5秒超时及父项，按L2接受，非全绿 |
+| T8真实HTTP/文件/DB | 6/6通过，父21.276秒；含幂等、owner、分页、空/扫描/加密/超限、文件/DB失败、解析断连、提交响应丢失找回 |
+| T7真实文件与DB | 6/6通过，父3.861秒；含并发PDF/DOCX、不可变、引用与回收 |
+| 迁移 | generate/validate通过，deploy两次/status通过，共9条迁移，无pending |
+| pnpm install --frozen-lockfile | 最终依赖集合通过；原严格peer、安装脚本策略不放宽 |
+| 资源复核 | Qdrant集合0；本轮业务简历/FileAsset/ExtractedDocument计数均0；最新fence清单cleaned=true；测试临时文件与队列/策略按精确本轮身份清理 |
+| 文档与diff | 9份文档106个本地链接有效；git diff --check通过；后续状态/交接文本再次核对 |
+
+本阶段遇到的编译、Lint、上传与旧测试竞争失败均已逐项追加记录，没有覆盖历史失败；旧测试修正仅确认数据库会话实际退出、直接领取测试续租、心跳用例读取一致快照，未扩大原超时/租约或改变业务恢复逻辑。最终完整回归除L2全部通过，L1/L2仍未解除。
+
+未执行/延后：原生Qdrant未运行，未执行对照且未启停；Linux解析资源分支/新机冷安装/生产负载与认证未验证。S2.1无“统一验收前延后表”中的任务；后续真实模型Key、embedding真实索引、人工标注及目标服务器验证仍按该表延后，不用假数据补成已完成。参考文档不等于OCR/模型/评分/报告可用；PDF复杂阅读顺序显式警告，仅可靠页码；DOCX没有虚构页码。
+
+后续阶段从更新后的develop开始S2.2，依次至S3.3。用户已授权每阶段完成后自主新开会话继续，交接必须沿用本路线图和原生Qdrant手动管理规则。
+
+## 2026-11-27 S2.1-T9 提交补记
+
+T9契约与引用校验已按任务提交，功能与验证同前述T9完成记录：typecheck/lint通过，最终联合基础测试64/64通过，固定中文多经历/多项目样例拒绝无引用、伪造及额外字段。模型调用与语义产物持久化均未执行，属于S2.4。最终阶段集成97通过、2项L2，详见随后T10记录，不以契约样例替代模型验证。
+
+## 2026-11-27 S2.1-T8 上传、列表与版本详情完成
+
+已接线POST /api/v1/resumes同步multipart上传、GET游标列表和版本详情；RESUME_API_ENABLED显式本地开关，可信IdentityPort，生产/公网固定身份拒绝。OpenAPI复用运行时Schema，413/422有安全reason，409按owner/key/原文件哈希绑定；不返回路径/owner/语义占位字段。stream→隔离解析→文件提交→DB事务，失败精确补偿；提交响应丢失保留已引用文件并支持同key找回。storage:reconcile按归属、24小时、已退出原上传进程和真实无引用条件恢复未知提交/遗留锁，不删除数据库/卷或配置。
+
+检查：typecheck、零警告lint、openapi:generate/check通过；最终pnpm test64/64（9.569秒），含配置限制和真实崩溃清理；HTTP+消费者专项17/17（73.662秒），阶段最终HTTP组新增空文件与提交响应丢失后6/6通过（父21.276秒），文件/数据库组6/6通过。busboy与类型依赖精确声明/锁文件、冻结安装通过。首次400、超限500及类型错误均在前记录保留，未降低校验。未执行真实简历/生产认证/模型、Linux/新机验证。
+
+断连边界：提交前中断不会提交业务记录，提交后响应丢失属于幂等恢复窗口，不能删除已提交版本；不是跨系统原子事务承诺。旧清单无PID、PID复用或DB无法查询时保留待核查。阶段仍待最终完整集成结论，不提前合并。
+
+## 2026-11-27 S2.1-T7 引用与不可变产物完成补记
+
+T7新增引用单元测试与真实PDF/DOCX/存储/数据库6项专项均通过；迁移9条已应用，generate/validate、重复deploy/status通过。阶段最终基础检查typecheck、零警告lint、pnpm test64/64通过，openapi:check通过；T7全量中的原心跳测试竞争已按同快照与实际续租修正，专项17/17及阶段全量当前已通过相应组。历史失败不覆盖，最终全量计数随T10追加。
+
+引用及JSONB读写全部经Schema校验，稳定块ID及哈希可追溯；并发两份不同owner文件不串数据。未调用模型，不把ParsedResume契约误当已完成语义抽取。数据库版本/原文件不可原地替换，删除仍由后续S3.2生命周期处理。T7提交保留阶段进行中，不单独推送/合并。
+
+## 2026-11-27 S2.1-T9 ParsedResume契约与引用校验完成
+
+教育/工作/项目/技能的严格Zod契约包含schemaVersion、resumeVersionId和每项sourceRefs；nullable字段必须显式null，缺失集合为空数组，有内容条目缺引用拒绝。校验器复用T7的逐字区间、代理对、owner/版本/块检查；额外字段及totalScore拒绝。固定中文教育/多项目合成样例验证通过，没有调用模型或持久化语义抽取结果，EXTRACT仍由S2.4实现。
+
+本项执行typecheck、零警告lint与pnpm test通过；最终联合基础测试64/64通过、0跳过（9.569秒），包含契约专项。openapi:check通过（T9契约不注册语义抽取路由）。未执行真实模型/标注/语义质量评估：不属于T9且按路线图延后。工作区包含待提交T7/T8与T10文档，不改变其状态；T9可独立于HTTP提交。
+
+## 2026-11-27 S2.1-T8 HTTP专项修复与T9契约实现
+
+上传首次正常请求400已修正multipart parts计数；次轮HTTP3通过/2失败（含父），唯一行为失败为超限文件500而非413。根因是StoragePort超限后终止源流，multipart未同步结束，直到30秒传输deadline；现拒绝时终止parser并保留原始安全错误原因。复验HTTP+消费者专项17/17通过（73.662秒），含真实PDF/DOCX上传、幂等409、列表游标、owner404、422/413、文件提交/DB失败补偿、解析断连。心跳测试改为真实续租通知和同一快照后12/12通过，待阶段全量。
+
+新增storage:reconcile崩溃对账：过期manifest、确认uploaderPid已不存在、DB无引用三条件；未知/复用PID或旧清单保留，操作锁也带PID。测试真实fork后SIGKILL、确认exit、验证活进程/被引用文件保留及精确清理。最新typecheck/lint通过，pnpm test63/63（18.715秒）包含该崩溃专项与T9固定样例。
+
+T9已定义严格ParsedResume教育/工作/项目/技能Schema与每项sourceRefs，缺失为null/空数组；有内容条目无引用拒绝，复用T7拒绝伪造/跨owner/跨版本/越界引用及模型额外分数字段。只验证固定中文多项目合成样例，不调用模型、不持久化语义产物。后续追加最终检查和分任务提交；尚无阶段合并/推送。
+
+## 2026-11-27 S2.1-T7 产物与引用专项，T8接线记录
+
+T7增加ExtractedDocument表及不可变触发器、完成产物后禁止新增文本块；产物与版本/文件哈希复合外键绑定。引用校验覆盖owner/sourceType/version/block、UTF-16半开区间、逐字quote及代理对；块ID由输入版本/parser/ordinal/text稳定派生。generate/validate、deploy两次/status通过（9条迁移）；typecheck、lint通过；pnpm test61/61通过（25.801秒）；真实PDF/DOCX+存储+数据库专项6/6通过（6.857秒），并发不同owner数据不串，精确清理。
+
+T7完整集成93项：89通过、4失败、0跳过（589.030秒），T7全部通过；Qdrant创建超时及父项按L2候选，另有心跳用例/父项失败，actual acknowledged=1预期0。检查测试发现直接等待350ms猜测续租完成，并在两次独立查询间允许心跳更新，断言异常会被生产故障处理器当失败任务持久移交并ACK。最小修正改为等待真实续租通知、RepeatableRead同快照读取两表，再按原逻辑修改fence并验证无ACK；原生产逻辑和8秒会话上限不变，待专项/全量验证。不归入L1/L2。
+
+T8准备：busboy1.6.0/@types1.5.5精确声明与冻结安装通过，官方LICENSE/README已核查；同步上传、列表/详情、配置、OpenAPI已接线。首次typecheck因readonly Schema shape及可空filename失败，已修复；首次真实HTTP正常上传400而非201，定位到busboy partsLimit边界计数，改成保留终止边界空间且files=1/fields=0仍严格拒绝额外字段；原始文件10MiB限制仍由StoragePort流式执行。HTTP专项待复验，不把路由接线当验证完成。
+
+## 2026-11-27 S2.1-T6 DOCX段落与表格文本完成
+
+Mammoth1.13.0在ZIP预检后接收Buffer，通过公开transformDocument hook和Zod节点校验抽取中文段落、软换行、表格行/单元格与段落序号。HTML不提供给客户端，图片不读取，禁止externalFileAccess；不虚构页码。正文缺失/损坏/空文本/加密/旧.doc及文本超限明确失败；节点深度受限，原始文件与文本保持分离。
+
+首次DOCX专项0/2：两例CORRUPT_FILE，直接合成实验定位到Mammoth初始化ExternalPromise.__proto__与新增disable-proto开关冲突；移除非任务要求的开关，文件/网络/进程与资源限制保持。修正后typecheck、零警告lint、完整pnpm test60/60通过、0跳过（8.964秒），其中DOCX两项及T4隔离/PDF全部通过。依赖安装/冻结安装通过，锁文件随T4准备提交；未更换解析器或修改上游源码。位置方案在文件与证据文档定稿。
+
+未执行：Linux、真实简历、任意复杂Word版式保证、OCR、真实模型抽取。页面/表格展示不能把抽取顺序等同原始视觉布局。T4–T6分别提交，阶段仍进行中，尚未推送或合并。
+
+## 2026-11-27 S2.1-T5 PDF文本与页码定位完成
+
+PDF.js6.5.438 legacy文本适配器已接入隔离worker。中文、多页、项目列表、双栏/单行表格、扫描/混合图像页、密码、损坏、空白、30/31页与文本超限使用合成ToUnicode样本验证。PDF位置定稿为真实一基页码与bounds=null；基线矩阵不是精确字形框，不伪造坐标。复杂阅读顺序显式READING_ORDER_UNCERTAIN，混合无文本页PARTIAL_TEXT_LAYER。块持久身份由T7保存，语义抽取仍未实现。
+
+typecheck、零警告lint通过；PDF专项2/2通过（5.699秒）；扩展30页与项目列表后pnpm test58/58通过（10.702秒）。依赖精确安装/冻结安装通过（依赖集中随T4预检执行器提交）；未运行真实简历/OCR/Linux。T4分任务暂存时曾因hash-object绕过换行转换导致cached diff检查发现CRLF尾空白；已在未推送的T4提交中归一化并amend，cached diff检查通过，不修改远程历史。
+
+## 2026-11-27 S2.1-T4 预检与有界解析执行完成
+
+实现文件类型签名交叉校验、OLE/CFB/旧.doc/.docm明确拒绝、ZIP实际解压量/压缩比/条目/CRC/路径/链接/嵌套/外部关系防护；子进程接收内存字节并限制权限、网络、单实例并发、输出量、总期限、JS堆和RSS。拒绝或中止后等待真实close与在途资源监测；不是仅Promise超时。CPU以总执行期限约束，RSS是轮询而非OS瞬时硬配额；Windows实测，Linux待部署验证。
+
+检查：typecheck和最终零警告lint通过（首次类型导入Lint失败已修正）；真实隔离/恶意ZIP专项3/3通过；pnpm test56/56通过；精确安装D11选定yauzl3.4.0、PDF.js6.5.438、Mammoth1.13.0及@types/yauzl3.4.0，锁文件同步，每次冻结安装通过。安装PDF/Mammoth为后续适配器准备，本提交不宣称其解析已接线；T5/T6代码分别提交。T6发现Mammoth与非任务要求的disable-proto开关不兼容，移除该额外开关，权限/网络/资源限制不变，联合复验记录随T6追加。
+
+未执行：Linux、生产负载/安全审计、真实文档质量；测试全部使用合成字节。资源限制是实验参数，不保证生产容量。基础/集成历史失败完整保留；T3全量剩余仅L2，T4不增加外部服务访问。
+
+## 2026-11-27 S2.1-T3 完成与回归结论
+
+第三轮默认Docker完整集成92项：90通过、2失败、0跳过（617.435秒），仅Qdrant createCollection原5秒超时及父测试，子用例6.173秒；归属核验后集合只读查询为空，按已接受L2记录。fence/消费者两处测试前提修正通过全量验证，Langfuse通过，S2.1数据库专项5项全部通过，全部本轮业务测试清理完成。原生Qdrant未运行，对照未执行且未操作。T3完成，仍不解除L1/L2，不把默认命令记成全绿。
+
+累计已执行T3检查：generate/validate、deploy两次/status（8条迁移）、typecheck/lint、真实数据库专项、三轮完整集成，失败与修复均见前述记录。最终共享工作区基础测试58/58通过（含已经完成验证的T4/T5代码，10.702秒）；T3单独开发阶段的52/1 L1结果仍保留。T3按任务提交迁移、repository、专项和回归helper最小修正；解析依赖/实现另按T4–T6提交。未执行Linux、新机冷安装或生产验证。
+
+## 2026-11-27 S2.1-T3 第二轮回归及消费者测试前提修复；T4专项通过
+
+第二轮默认Docker全量92项：88通过、4失败、0跳过，596.987秒；仅消费者analysis并发接管子项/父项与Qdrant创建子项/父项失败。fence、Checkpointer、Langfuse、S2.1数据库、其余可靠性测试均通过。消费者实得limit而预期deferred：测试直接claim后使用2秒租约，但没有TaskDeliveryHandler心跳，发布/接线超过租约时消费者合法接管。最小修正仅在测试验证“仍在租约内”期间按原heartbeatMs续租；随后停止心跳，按原逻辑显式过期并验证新fence/旧写拒绝。未扩大生产租约、测试窗口或放宽断言。专项12/12通过（54.816秒），精确资源已清理；修正后typecheck、零警告lint通过，第三轮完整回归已启动。
+
+T4真实预检/隔离专项3/3通过（4.798秒），含类型与OLE/CFB、伪造ZIP展开量/CRC、路径/链接/嵌套/外部关系、真实子进程超时/abort/RSS/堆限制、权限/网络/环境隔离、输出校验与PID退出。完整pnpm test为56/56通过、0跳过（7.419秒）；该次覆盖T3与T4及两处可靠性测试helper修正的编译。默认解析worker尚无PDF/DOCX适配器，明确失败而不是产出假文本。Linux资源监测和复杂真实解析样本未执行；接下来按T5/T6验证。
+
+## 2026-11-27 S2.1-T3 修正后专项复核与T4并行准备
+
+终止会话同步修正后，首次fence专项仍失败：5项中2通过、3失败（含父测试），114.094秒；unknown-old用例报Worker ended before late-checkpoint，首Checkpoint前重启用例报Worker event timed out: claimed（原20秒）。该轮清单cleaned=true，未修改业务行为、期限或断言。再次诊断运行带父测试名称筛选，Node runner实际运行了全部5项，5通过、0跳过（35.710秒）；不能将它称为只跑一项，也不覆盖前次失败。第二轮完整集成已启动，旧Worker隔离与Checkpointer通过，消费者并发接管出现新失败，等待最终异常；Langfuse1/1通过。
+
+首轮Docker Qdrant经归属核验后只读查询集合为空，createCollection超时符合L2；原生进程未运行，对照未执行，没有启停它。原API冷启动L1、首次Langfuse超时及两轮fence失败分别保留，不合并成同一种环境问题。
+
+完整集成等待期间，准备仅依赖T1/T2的S2.1-T4，尚未标完成：yauzl3.4.0、@types/yauzl3.4.0精确安装及冻结安装通过；ZIP流式实际展开量/CRC/路径/链接/外部关系预检、隔离子进程及合成测试代码已写入。T4 typecheck通过；首次lint因仅类型用途的z导入失败，改为import type后lint通过。T4运行/恶意样本/资源边界尚未执行，PDF/DOCX适配器未实现，不提前发布路由或声称解析成功。T3/T4分别组织提交，阶段尚未合并或推送。
+
+## 2026-11-27 S2.1-T3 首轮完整回归与故障定位补记
+
+默认Docker完整test:integration：92项中87通过、5失败、0跳过，551.672秒；失败为Checkpoint fence子用例及父测试、Qdrant子用例及父测试、真实Langfuse。S2.1数据库5项在完整套件中全部通过（父3.243秒）；其余任务创建/消费者/Outbox/重试/对账/API均通过，测试输出确认本轮记录/队列/策略清理。
+
+- fence失败是终止旧数据库会话后立即reconcile得到lock-held而非recovered。核对[PostgreSQL16官方说明](https://www.postgresql.org/docs/16/functions-admin.html#FUNCTIONS-ADMIN-SIGNAL)：pg_terminate_backend默认timeout=0只确认信号发送，不等待会话实际退出。最小修正仅修改测试terminateLock helper，使用3000ms有界等待并断言返回true，再执行原恢复断言；仍在原5000ms statement预算内，不改业务恢复、测试总体超时或原断言。该同步缺口不能归入L1/L2，待专项与全量复验。
+- Qdrant堆栈明确失败于createCollection的原5秒限制，子用例8.068秒包含归属/清理；未返回CleanupPendingError，仍需只读核对集合残留后按L2记录。不调大限制、不操作原生实例。
+- Langfuse为TimeoutError，原测试未提供具体fetch阶段；九服务均healthy后用同一专项、相同超时单独复验1/1通过（13.471秒）。没有改配置、测试、模型或依赖，不据单次通过宣称消除冷启动/负载风险；保留首轮失败，不将其误算L1。
+
+## 2026-11-27 S2.1-T3 持久化模型与迁移，回归进行中（feature/s2.1-resume-evidence）
+
+实现FileAsset、Resume、ResumeVersion、EvidenceBlock、ResumeUpload与repository；复合外键保护owner/版本/文件哈希，unique(resumeId,version)，触发器拒绝原地UPDATE；owner/key事务锁与同库事务保证上传并发幂等和回滚。没有给S1.4合成任务的版本UUID添加业务外键。ExtractedDocument仍按T7实现。
+
+已执行：db:generate和db:validate通过；核验项目PostgreSQL容器/端口/卷后db:deploy成功、再次deploy无pending，db:status显示8条迁移全部已应用。新迁移未改历史表。Prisma关系显式NoAction以匹配SQL默认动作，调整后重新generate/validate通过。typecheck和lint通过。新增真实数据库专项5/5通过（9.502秒），包括T2回收命令真实引用检查，合成记录及本轮临时目录已精确清理。
+
+失败记录：准备时Docker引擎未启动，启动Docker Desktop后首次docker inspect超时；第二次业务容器/卷归属检查成功。infra:up因PostgreSQL恢复期间unhealthy退出1；日志显示非正常关机后的fsync/自动恢复，一次ready后服务子进程退出码2并再次恢复，之后healthy且迁移/专项成功，未重置数据。observability:up两次因Web启动健康检查超时失败，之后Web实际健康200、Worker启动，最终九服务healthy。新集成测试曾因UUID模板字符串推断出现TS2322编译失败，改用Schema派生类型修复；基础测试最终52通过、1失败、0跳过（52.897秒），唯一失败为Child api did not start（8049.8ms），按L1保留。
+
+完整pnpm run test:integration正在运行；目前已发现旧Worker隔离、Langfuse持久化与Qdrant用例失败，尚待结束输出具体原因，不认定全部属于L1/L2，不标任务完成。原生Qdrant未发现运行进程，未启动/停止，原生对照未执行。文档39个本地文件链接及git diff --check通过。尚未提交T3、合并阶段或推送；后续记录补充最终回归结果与处理。
+
+## 2026-11-27 S2.1-T2 本地存储与精确暂存补偿（feature/s2.1-resume-evidence）
+
+新增StoragePort及本地适配器：专用绝对根目录与项目/路径归属标记、服务器UUID键、流式大小上限与SHA-256、独占创建、fsync、WRITING/READY/COMMITTING/COMMITTED清单、提交及读取。检查路径祖先/真实路径、拒绝junction/symlink/文件硬链接；不承诺防御拥有根目录写权限的恶意本机管理员。
+
+即时补偿只处理本次暂存操作，拒绝discard已提交文件；每个操作的独占目录锁覆盖提交、删除与回收引用检查，未知提交结果和崩溃遗留锁保留可核查状态，不盲删files区。新增storage:reclaim命令供操作系统定时调用：24小时、真实数据库无引用、归属核验后才删除受控暂存文件；缺表/DB故障失败关闭。T3尚未建表，真实命令成功路径待T3/T8联调；不宣称跨文件/数据库事务已完成。
+
+检查：首次typecheck通过；首次lint发现no-useless-assignment失败，删除不必要的状态变量后修复。首轮基础测试51/51通过；补根目录标记、回收命令及两项故障测试后最终typecheck、零警告lint通过，pnpm test为53通过、0失败、0跳过（4.522秒）。6项真实临时目录专项覆盖持久读回、独立同内容文件、超限/空文件/源流异常/中止补偿、路径/junction拒绝、DB引用/故障、提交失败状态、非本项目目录和回收锁竞争。git diff --check通过。仅package scripts变化，没有依赖声明/锁解析变化。
+
+未执行：真实DB回收命令成功路径（T3前缺少file_asset表）、突然断电耐久性、Linux验证、全量集成（T2测试使用真实临时目录和引用端口，未接服务）。准备T3时只读Compose查询失败：dockerDesktopLinuxEngine命名管道不存在，正在启动本机Docker并核查项目资源，不操作原生Qdrant。T1冷启动L1失败仍保留，T2成功不解除L1。
+
+## 2026-11-27 S2.1-T1 文件、证据与处理契约（feature/s2.1-resume-evidence）
+
+完成T1契约与设计产出；S2.1仍进行中，尚无上传/解析业务路由。开始时工作区干净，fetch后HEAD与origin/develop相同（左右差异0/0），未操作master。已阅读AGENTS、CONTRIBUTING、路线图§5/§6、最新进度与相关需求/架构/契约。
+
+- 新增文件、版本响应、文本块、引用、ExtractedDocument及失败原因的严格Zod契约；UTF-16半开区间、NFC/换行顺序、块UUID/ordinal/哈希、owner/版本隔离规则见[文件与证据契约](resume-evidence.md)。PDF/DOCX位置字段仍暂定，待T5/T6样本实验。
+- 明确同步上传201、幂等409、大小413、解析422；同owner/key绑定原始字节sha256。只定义Schema，未注册未实现路由或修改OpenAPI。R2及架构PARSE/上传链同步为上传时解析、分析时读已存产物、S2.4执行语义EXTRACT。
+- 完成合成样本矩阵和资源限制实验方案的逐项人工式静态核对；尚未生成/运行解析文件样本，不把设计矩阵当质量实测。
+- registry复核pdfjs-dist6.5.438、mammoth1.13.0、yauzl3.4.0，保存精简元数据及integrity，读取官方发布包README/package.json。Node fetch首次ECONNRESET，pnpm查询/curl下载成功；初次读取误用eslint.config.mjs失败，随后读取实际eslint.config.js。未安装新依赖、未修改锁文件。包文档说明及安全边界已写入依赖说明。
+
+检查：typecheck通过；lint通过（零警告）；pnpm test共47项，46通过、1失败、0跳过，81.752秒。唯一失败为原process.test.ts有效配置API启动用例8238.8ms、Child api did not start，符合已接受L1的API冷启动8秒限制；其余用例及新增2项契约测试通过。没有调整超时、断言或以重复运行覆盖失败。6份文档50个本地文件链接有效；git diff --check通过。
+
+未执行：集成测试、迁移、冻结安装、解析样本与资源边界、Linux验证；T1无服务/迁移/依赖安装变更，解析专项属于T4–T6。真实模型、人工标注、目标服务器与L1/L2解除继续按路线图延后，不使用占位结果。T2/T3可按依赖顺序继续；阶段未完成，未合并或推送。
 
 ## 2026-11-27 决策确认与develop集成分支流程
 
@@ -753,3 +1947,97 @@ pnpm元数据调整后的安装验证：
 未验证：其他pnpm 12.x版本、Corepack自动选择、其他主机平台、Linux信号关闭行为、生产TLS与认证、完整依赖安全审计、多节点故障、备份恢复。
 
 已知问题：持久化辅助工具与集成测试的清理只校验连接范围、固定数据库/vhost/端口和UUID/manifest，不独立检查Docker标签，见[测试文档](testing.md#数据隔离与已知边界)。
+
+## 2026-11-30 S3.4-T1–T5 后端结构整理（待验收）
+
+- T1：按七个发布角色记录业务、就绪检查与 Checkpoint 池的容量计算。保留四个业务模块现有等待队列。全开单副本示例上限 37；核验本机项目 PostgreSQL 归属后查得 max_connections=100、超级用户预留 3、其他预留 0。目标服务器连接额度及负载下的连接等待尚待实测。
+- T2/T3：README 增加命令与监督角色对照，架构文档更新业务图、发布、就绪检查、报告与目录现状。真实 RabbitMQ 合成消息领取、ACK、重投已验证；真实模型、embedding 和目标部署不在本轮运行范围。
+- T4/T5：将报告重算编排移入 ReportService，事务内共享评分、报告和幂等记录写入。认证、生命周期和报告实现按职责归位，命令、发布监督脚本、引用和测试同步更新。HTTP 契约及数据库 schema 沿用原版本。
+- 依次运行 typecheck、lint、test（145/145）、openapi:check、test:integration（153/153），全部通过。新增故障注入覆盖评分与排名落库后、写报告重算幂等记录时失败的整体回滚及原 key 重试；同请求并发重放与跨 owner 拒绝均通过。初次类型检查发现测试扩展客户端不兼容事务接口，改用仓库既有代理注入方式后回归通过。
+- 核对命令的源码入口及 README、架构、路线图和运维说明的 166 个相对文件链接；git diff --check 通过。
+
+## 2026-11-30 首轮真实模型接口验收
+
+- S2.2-T8：通过后端 ModelExecutor 和 OpenAiModel 发送一条合成简历抽取请求，要求按严格 JSON Schema 返回数据库名称。首次与一次自动重试均返回 HTTP 429，执行器报告 RATE_LIMITED，耗时 2.15 秒。没有可校验的模型输出或 usage。仅凭状态码不能区分额度、速率或渠道容量限制。
+- S2.3-T7：通过 EmbeddingExecutor 和 BailianEmbedding 批量发送两条合成文本，一次请求返回 HTTP 200。两条向量均为配置的 1024 维，数值有限且各自包含非零分量。执行耗时 262 毫秒，服务商报告输入 19 tokens，费用未知。仅验证真实接口调用，未执行正式索引重建或 Recall@K 评测。
+- S2.4-T9：端到端报告仍待验收。此次只使用合成文本，未保存原始响应、向量或凭证。无产品代码改动，本轮未重复运行基础和集成回归。
+- 同日 18:31:24（北京时间）单次复测：配置的 UltraRouter 聊天补全入口返回 HTTP 429，错误码为 `insufficient_quota`，提示账户余额不足。未获得模型输出。当前程序把 HTTP 429 统一映射为 RATE_LIMITED。服务商后台是否展示这类失败请求尚未核实。
+- 同日 18:39:19（北京时间）更换配置后单次复测：本地加载通过，新服务入口返回 HTTP 403，耗时 1.58 秒。未取得具体拒绝原因或模型输出，结构化抽取仍待验证。
+- 同日 18:49:20 和 18:50:07（北京时间）两次合成抽取请求均返回 HTTP 200。首次适配器报告 UNAVAILABLE；第二次响应为 application/json，包含一条 finish_reason=stop 的聊天结果，但消息正文未包含预期的 PostgreSQL，适配器报告 OUTPUT_INVALID。本轮确认接口可达，结构化抽取未通过。
+- 同一渠道的 grok-4.7 对照：同一合成问题，普通聊天输出含 PostgreSQL（69 个输出 token）。发出的严格请求已核实包含 response_format.type=json_schema、strict=true 和必填字段 db_for_check。100 token 上限时因 length 截断；单次诊断调至 512 后正常 stop，输出 168 token，含 PostgreSQL，仍未通过适配器的 JSON/Schema 校验（OUTPUT_INVALID）。三次均为 HTTP 200，未修改持久配置或产品代码。当前模型与渠道组合未通过严格结构化输出验收。
+
+## 2026-12-04 S2.2-T8 更换 PackyAPI 的准备
+
+- 维护者指定供应商 PackyAPI、模型 qwen3.7-flash。[官方模型目录](https://www.packyapi.ai/api/pricing)列出该模型，分组为 bailian，协议包含 OpenAI。[官方接入说明](https://docs.packyapi.ai/docs/register/#api-端点说明)提供全球 OpenAI 兼容地址 https://cf.api.fan/v1。
+- 已建立被 Git 忽略的独立模型配置，并将本机分析和岗位抽取路径指向它。模型配置版本为 packy-qwen3.7-flash-20261204-v1，冒烟输出上限设为 512，apiKey 留空等待维护者填写 PackyAPI 令牌。
+- 使用当前后端 Schema 校验，除空 apiKey 外的连接参数和执行参数通过；真实加载需有效密钥。本轮未调用计费模型接口，严格 JSON Schema 支持、真实产物及端到端验收仍待实测。无产品代码改动，未重复运行基础和集成测试。
+
+## 2026-12-04 S2.2-T8 / S2.4-T9 PackyAPI 真实验收
+
+- 维护者填写密钥后，实际 ModelExecutor/OpenAiModel 调用 qwen3.7-flash。数据库名称抽取与多字段合成简历抽取均首次成功，HTTP 200，已核实请求携带 json_schema 和 strict=true。耗时分别 1903ms、1827ms，输入/输出 tokens 分别为 56/12、128/93。多字段结果通过四个技术名称、缺失年限 null、管理经历 unknown 和逐字原文证据的校验。实际费用仍为 null。
+- 完整业务 Schema 的输入尺寸超过原冒烟预留，ParsedResume Schema 为 6264 UTF-8 字节，Rubric 内容为 9972 字节。本机模型配置升级为 packy-qwen3.7-flash-20261204-v2，输入预留 20000、单次输出上限 4096，执行总 token 上限 100000。该调整用于此次工程验收，仍待真实样本容量评估。
+- 对本项目 PostgreSQL、RabbitMQ 和 Qdrant 核验 Compose 标签、端口和卷归属后，以独立临时 owner、消息拓扑和集合执行真实模型链路。合成岗位经事务 Outbox 发布，百炼返回 1024 维向量（10 输入 tokens），索引任务 SUCCEEDED，消费者 received=1、acknowledged=1。分析任务在 EXTRACT 阶段因 OUTPUT_INVALID 失败，未生成报告。该样本由已有 fixture 构造解析文档，本轮没有验证真实文件上传及 PDF 解析。
+- 独立抽取复测定位到 sourceRefs 的引用区间。两次输出与一次修复持续出现 end-start 与 quote.length 不一致，简历版本和块 ID 正确。一个样本返回 start=0、end=17、quote.length=14；修复后 start=4、end=17、quote.length=15。现有严格校验正确拒绝结果。
+- 最小诊断实验在输入中加入代码预计算的整块 sourceRef，并提示将单独技术能力归入 skills，首次通过生产 ParsedResume Schema 及原文证据校验（368 输入、219 输出 tokens）。这是诊断请求的变化，生产提示词和完整链路尚未修复或通过。
+- 本轮临时数据库 owner、Checkpoint thread、Qdrant 集合和 RabbitMQ 拓扑已按清单精确清理。安全汇总保存在忽略目录 data/packy-acceptance-2cd83d79-c668-4504-b5b4-b9bc469511cd/summary.json。未保存密钥或模型原始响应。本轮未改产品代码，未重复执行基础和完整集成回归，git diff --check 通过。
+
+## 2026-12-04 S2.4-T4/T5/T7/T9 analysis-v2 与真实报告验证（待验收）
+
+- 将诊断结果落实到版本化业务提示词。EXTRACT、PROFILE 和 MATCH 通过共用函数取得预计算 sourceRefs，引用使用 UTF-16 半开区间，只覆盖脱敏后连续且未遮盖的原文。模型输出继续通过所有者、版本、ID、区间、逐字与业务状态校验；analysis-v1 的输入与提示词保持兼容，缓存按 promptVersion 隔离。
+- 首轮 v2 抽取成功，但画像返回 unknown 时仍添加 rubricRefs，严格校验拒绝后报告为 PARTIAL。诊断确认属于状态和规则引用不一致，补充 unknown 的 level=null、featureIds/rubricRefs=[] 约束，并保留对应拒绝回归。第一次 v2 运行的安全汇总在 data/packy-acceptance-3e9063ae-bcf1-40b6-ab1f-5f79da378b79/summary.json，临时资源已清理。
+- 修复后使用 qwen3.7-flash、百炼 text-embedding-v4、真实 PostgreSQL/Checkpoint/RabbitMQ/Qdrant，对独立合成简历和一条岗位要求运行。岗位索引和分析消费者均 received=1、acknowledged=1；分析任务 SUCCEEDED，十二节点完成，报告 HTTP 查询返回 200。重复投递没有新增模型调用或报告。
+- 抽取、画像、匹配各调用一次，耗时分别 3673ms、6635ms、2687ms；输入 tokens 分别 430、2850、551，输出分别 236、665、90。两次 embedding 输入共 15 tokens。包含资源与任务准备的验收约 36.7 秒；实际费用未知，预留账本不当作账单。极简样本的六维和岗位判断均为 unknown，报告没有处理失败警告，不据此推断模型准确率。
+- 成功运行安全汇总在 data/packy-acceptance-960947b4-ce0b-42c3-a7de-c93d316441d7/summary.json，报告 hash 为 62c63a0e7c976dc574e52a433130040d6e477c9a43b5c3945b773b67f1d35dc2。本轮 owner、Checkpoint、Qdrant 集合及专用 RabbitMQ 拓扑已精确清理。真实模型验收从已有解析文档开始，文件上传及解析由既有自动回归覆盖；人工质量、Rubric 审核和目标部署仍待验收。
+- 验证通过 typecheck、Lint、147 项基础测试、OpenAPI 检查；补充画像提示约束后重新构建并执行相关 8 项专项、typecheck 和 Lint，最终完整集成 153/153。集成同时覆盖 analysis-v2 常规流程和 analysis-v1 的 420/400 要求预算。文档相对文件链接与 git diff --check 通过。
+- 本轮出现本机可用内存约 700MB、Lint 加载缓慢，暂停此次启动的观测容器后检查通过，再启动观测服务完成集成。没有改变断言或超时。Qdrant 创建集合实测 12.45 秒，既有性能限制继续保留。
+
+## 2026-12-07 S3.3-T7 目标部署适配（进行中）
+
+- 用户明确继续12月6日中断的空库部署。新增共享Langfuse模式、严格的端点/项目配置校验，导出与删除前核对项目API的唯一项目；本地独立模式仍保留容器归属校验。新增基础设施owner专用发布器和固定镜像构建工作流。
+- 本机typecheck、lint、build与159/159基础测试通过；新增测试覆盖共享配置缺失/错误项目、组织级多项目返回、重定向、不可用和超长响应，错误项目没有写入。目标集成、镜像扫描、上线、回滚尚未验收。
+- 服务器已通过官方Langfuse4.93.0初始化机制建立resume-studio-production项目及独立密钥，项目API确认只能访问该项目。临时初始化容器已停止/删除；既有平台未重启。密钥仅保存在服务器受限目录，不提交Git。
+- DNS公共查询确认resume.minganx.top指向154.201.83.183。执行细节见server-deployment-2026-12-07.md；任务仍进行中。
+
+## 2026-12-07 S3.3-T8 Linux首轮问题与发布运维
+
+- Linux镜像/干净CI发现测试资源缺失：补齐OpenAPI资源，配置测试改系统临时目录。首次镜像156/159、首次CI158/159失败日志保留；后续36e39b3 CI及镜像159/159通过。
+- Trivy发现镜像基础Debian与未使用的全局npm/yarn依赖漏洞：构建时应用系统安全更新，运行层移除全局包管理器。Compose HTML解析器漏洞按限定二进制路径及2027-01-06到期登记暂时例外，见发布记录，不声称零漏洞。
+- 目标机基本回归第一轮159/159，第二轮158/159暴露Linux解析进程退出与RSS采样竞争。修复为僵尸/已退出进程等待close；运行进程RSS不可读仍失败关闭。typecheck/lint及8/8解析相关专项通过，最终镜像全量回归待跑。
+- 增加仅选择已暂存固定镜像/提交的发布管理脚本与开机启动单元，失败时回到已有版本，不删除卷或回退数据库迁移。待目标演练；稳定分支尚未合并。
+
+## 2026-12-07 S3.3-T7/T8/T9 空库上线与工程验收完成
+
+- 发布567f0a44a6640f052d5275d2f30955edb5f08689及固定镜像sha256:086e05088d3951ab9b1815abf89c809df46b47c0a9851122d9fbe4bddd307335，前端2e01b7fb6ac42569f1be147f019e897302697c22。目标三轮基础各160/160、两轮完整集成各154/154、部署专项、隔离恢复演练全部通过；Qdrant临时集合创建137ms，未放宽原5秒目标。既往失败保留。
+- resume.minganx.top的1Panel证书/HTTPS/自动续签配置完成。13服务运行，已定义healthcheck的5个healthy。公网登录/CSRF/DOCX上传、API404、ready隐藏、CSP/SSE、100条合成岗位索引通过。
+- 用户分别确认模型输入预留20000→30000与Embedding预留1000→2000/maxTokens2000→4000，其他费用/任务上限不变；新模型/分析配置版本生效，不修改已有任务或索引。最终6岗位36要求33.1秒SUCCEEDED，14条SSE，7条trace可读，幂等与报告重算通过。原PARTIAL/FAILED任务保留。
+- 真实浏览器登录/简历/报告通过；前端回退演练、Worker正常停机恢复、API/代理重启持久化通过；systemd enabled/active。部署管理临时容器删除，GHCR登出，知识库健康200。
+- 语义质量未验收：本次六维全部unknown，Rubric仍PENDING_REVIEW；未整机断电/长期压力/后端跨版本回滚。Compose漏洞临时例外到2027-01-06，镜像实际5.8.0，已调查最新5.8.1同样受影响。完整证据、限制与运维入口见server-deployment-2026-12-07.md和infra/release/README.md。稳定分支未合并。
+
+## 2026-12-07 收尾CI发现解析退出第二时序窗口
+
+- 仅文档提交触发的47767234042镜像回归159/160，损坏PDF仍偶发PARSER_RESOURCE_MONITOR_FAILED；原Z状态检查不覆盖Linux释放mm早于State变Z的窗口。
+- 增加仅一次25ms有界复核，已退出等待close，活进程RSS仍不可读则失败关闭，内存/任务超时与正常结果规则不变。本机typecheck、lint、8项PDF/DOCX/隔离/内存专项通过，目标隔离镜像重复验证待完成。原失败保留。
+- 发布镜像workflow新增纯Markdown/docs路径忽略，文档交接不再生成无业务变化的新镜像；普通CI照常检查。
+
+## 2026-12-07 最终解析补丁上线
+
+- 收尾镜像47767234042的损坏PDF用例159/160暴露Linux释放mm早于State变Z的第二窗口。d787940a5c3c9693439020336364ac2193e7c7be增加一次25ms有界采样复核，活进程持续不可读仍失败关闭；原内存、超时和错误断言保持。
+- 最终Code CI47768666409、镜像47768666661通过，目标无网络/无生产凭证隔离基础3轮各160/160、解析专项10轮各8/8通过，公网10次损坏PDF均CORRUPT_FILE且简历列表不变。
+- 最终镜像sha256:fdd89a4b67847bfead18a6dd9a0f99bed21ccf85961ae2c2431af28a73011f97已激活，previous-release记录567f0a4，数据与预算配置保留。完整集成2×154和模型业务验收属于主发布567f0a4；最后补丁只改解析监控，未在已有业务数据的库重复破坏性集成。
+- 最后复核13服务运行、5项healthcheck健康，HTTPS检查、开机启动和知识库健康正常。纯文档变更不再触发镜像构建；本次文档更新使用skip ci，源码验证已由以上工作流与目标检查完成。
+
+## 2026-12-08 S3.3-T9 部署分支集成与状态同步
+
+- 维护者要求合并分支并同步状态。按CONTRIBUTING将`feature/s3.3-server-deployment`以no-ff集成到`develop`并推送阶段分支与集成分支，保留完整提交历史；`master`仍待最终统一验收。
+- README、架构、本地部署、发布运维和路线图统一为“12月7日已上线并通过约定工程验收”；原延后任务逐项更新，目标L1/L2复核通过但本机历史限制保留。S2.1–S3.4继续待验收，Rubric/人工质量、费用、多用户/长期负载、整机/跨服务器恢复与后端跨版本回滚仍待完成。
+- 本次新增变更仅Markdown，运行文件与已上线`d787940`一致。本机typecheck、Lint、160/160基础测试和OpenAPI检查通过；文档本地文件链接及git diff --check通过。合并提交由常规Code and contracts再次检查，结果以该提交的Actions记录为准。
+- 本次未重复依赖真实数据库/队列/向量库的完整集成、真实模型或服务器部署；原12月7日完整集成2×154与最终解析补丁3×160/10×8的验证归属保留。线上镜像、数据、40项生产判断上限及Compose临时例外不随文档/分支集成改变。
+
+## 2026-12-08 S3.3-T10 稳定分支与CI/CD
+
+- 维护者明确允许先合并稳定分支再补CI/CD。后端沿用master，前端为main；压测、质量评测及此前登记的读屏/费用/灾备等延期项保留，不将先行合并视为全部验收通过。CONTRIBUTING及路线图已记录此次授权。
+- Backend release改为master推送/手动触发，复用完整CI后构建、镜像内测试、Trivy扫描及固定digest发布；独立production job以临时GITHUB_TOKEN拉取镜像并调用受限SSH管理器。feature/develop/PR继续运行检查，发布测试纳入CI。
+- 共用管理器从固定仓库当前稳定分支取源码，拒绝旧SHA、异常tar与不可变产物覆盖；两仓库共用发布锁，锁内读取当前版本并只更新对应组件。迁移目录变化会在激活前拒绝；内部API、正确Host的内部前端及公网首页hash/健康检查失败则恢复原应用版本，不恢复旧库。
+- 两仓库production环境已配置各自稳定分支限制及独立部署密钥；服务器专用resume-deploy UID/GID2100，无Docker组，只允许两个固定sudo命令。首次useradd分配到应用UID1000，安装前检查拒绝后改用明确空闲2100；未用该临时身份执行发布。两把密钥请求shell命令均只进入固定管理器，无效输入拒绝。
+- 本机及目标Linux隔离发布测试9/9通过，YAML语法和git diff --check通过。新健康探针首次因未带Host被原代理444拒绝，补正确Host并增加回归后，当前线上版本内部/公网/hash检查通过。尚未以此声称新稳定分支的自动发布已通过；实际结果以对应提交的Actions及服务器evidence/cd记录为准。
+- 原运行数据、模型预算、数据库迁移与Compose扫描例外保持；未重复真实模型/完整集成/压测或人工评测。管理器、变量、密钥及操作说明见ci-cd.md。
