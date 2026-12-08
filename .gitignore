@@ -13,3 +13,5 @@ coverage/
 src/generated/
 infra/release/*.env
 infra/release/secrets/
+__pycache__/
+*.pyc

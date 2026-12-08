@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Activate an already staged, verified release; preserve application data and secrets."""
 import argparse
+from contextlib import contextmanager
+import hashlib
 import json
 import os
 import re
@@ -14,9 +16,29 @@ SERVICES = ['ownership-reader', 'api', 'analysis-worker', 'index-worker', 'publi
             'infrastructure-publisher', 'analysis-reconciler', 'index-reconciler', 'lifecycle', 'proxy']
 
 def command(args):
-    subprocess.run(args, check=True)
+    subprocess.run(args, check=True, timeout=240)
+
+@contextmanager
+def release_lock():
+    import fcntl
+    with (ROOT/'deploy.lock').open('a') as lock:
+        deadline=time.monotonic()+600
+        while True:
+            try:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic()>=deadline:
+                    raise TimeoutError('Another release still owns the deployment lock')
+                time.sleep(1)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock,fcntl.LOCK_UN)
 
 def validate(release):
+    if set(release) != {'backend','frontend','image'}:
+        raise ValueError('Invalid release fields')
     for field in ['backend', 'frontend']:
         if not re.fullmatch(r'[a-f0-9]{40}', release[field]):
             raise ValueError('Invalid commit')
@@ -49,16 +71,26 @@ def configure(release):
     atomic(ROOT/'release.env',''.join(key+'='+value+'\n' for key,value in values.items()))
     command(compose(release)+['config','--quiet'])
 
-def health():
+def health(release):
+    expected=hashlib.sha256((Path('/srv/resume-studio/releases')/release['frontend']/'dist/index.html').read_bytes()).digest()
     deadline=time.monotonic()+90
     while time.monotonic()<deadline:
         try:
             with urllib.request.urlopen('http://127.0.0.1:3000/ready',timeout=5) as response:
-                if response.status==200:return
+                if response.status!=200:raise RuntimeError('API not ready')
+            for endpoint in ['http://127.0.0.1:18082/', 'https://resume.minganx.top/']:
+                request=urllib.request.Request(endpoint,headers={'Host':'resume.minganx.top'})
+                with urllib.request.urlopen(request,timeout=8) as response:
+                    if response.status!=200 or hashlib.sha256(response.read(2*1024*1024)).digest()!=expected:
+                        raise RuntimeError('Frontend release does not match the requested artifact')
+            with urllib.request.urlopen('https://resume.minganx.top/health',timeout=8) as response:
+                if response.status!=200 or json.load(response).get('status')!='ok':
+                    raise RuntimeError('Public API health failed')
+            return
         except Exception:
             pass
         time.sleep(2)
-    raise RuntimeError('API readiness failed')
+    raise RuntimeError('API or frontend release health check failed')
 
 def start(release):
     validate(release)
@@ -67,7 +99,24 @@ def start(release):
     command(infrastructure+['up','-d','--wait','--wait-timeout','180','postgres','rabbitmq','qdrant'])
     configure(release)
     command(compose(release)+['up','-d',*SERVICES])
-    health()
+    health(release)
+
+def activate(release):
+    current=ROOT/'release.json'
+    old=json.loads(current.read_text()) if current.exists() else None
+    validate(release)
+    if old==release:
+        health(release)
+        print('Requested release already active and healthy')
+        return
+    try:
+        start(release)
+    except Exception:
+        if old:start(old)
+        raise
+    if old:atomic(ROOT/'previous-release.json',json.dumps(old,indent=2))
+    atomic(current,json.dumps(release,indent=2))
+    print('Release active; business data and migrations preserved')
 
 def main():
     parser=argparse.ArgumentParser()
@@ -75,22 +124,12 @@ def main():
     parser.add_argument('--candidate',type=Path)
     args=parser.parse_args()
     os.umask(0o077)
-    current=ROOT/'release.json'
-    if args.action=='start':
-        start(json.loads(current.read_text()));return
-    path=args.candidate if args.action=='activate' else ROOT/'previous-release.json'
-    if path is None:raise ValueError('Explicit candidate required')
-    release=json.loads(path.read_text())
-    old=json.loads(current.read_text()) if current.exists() else None
-    validate(release)
-    try:
-        start(release)
-    except Exception:
-        if old:start(old)
-        raise
-    if old:atomic(ROOT/'previous-release.json',json.dumps(old,indent=2))
-    atomic(current,json.dumps({key:release[key] for key in ['backend','frontend','image']},indent=2))
-    print('Release active; business data and migrations preserved')
+    with release_lock():
+        if args.action=='start':
+            start(json.loads((ROOT/'release.json').read_text()));return
+        path=args.candidate if args.action=='activate' else ROOT/'previous-release.json'
+        if path is None:raise ValueError('Explicit candidate required')
+        activate(json.loads(path.read_text()))
 
 if __name__=='__main__':
     main()
