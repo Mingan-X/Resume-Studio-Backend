@@ -36,6 +36,7 @@ export class JobIndexVector {
     call.signal.throwIfAborted();
     const remaining = call.deadline - Date.now();
     if (remaining <= 0) throw new TaskFailure('DEADLINE_EXCEEDED');
+    const limitedByDeadline = remaining <= QDRANT_REQUEST_TIMEOUT_MS;
     const signal = AbortSignal.any([call.signal, AbortSignal.timeout(Math.min(QDRANT_REQUEST_TIMEOUT_MS, remaining))]);
     try {
       const response = await fetch(`${this.url}${path}`, { method, headers: { 'api-key': this.apiKey, 'content-type': 'application/json' },
@@ -64,7 +65,7 @@ export class JobIndexVector {
       if (call.signal.aborted) throw error;
       if (Date.now() >= call.deadline) throw new TaskFailure('DEADLINE_EXCEEDED');
       if (error instanceof TaskFailure) throw error;
-      if (signal.aborted) throw new TaskFailure('UPSTREAM_TIMEOUT');
+      if (signal.aborted) throw new TaskFailure(limitedByDeadline ? 'DEADLINE_EXCEEDED' : 'UPSTREAM_TIMEOUT');
       if (error instanceof z.ZodError || error instanceof SyntaxError) throw new TaskFailure('OUTPUT_INVALID');
       throw new TaskFailure('DEPENDENCY_UNAVAILABLE');
     }
