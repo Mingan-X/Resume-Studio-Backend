@@ -1,10 +1,10 @@
 # 本地部署
 
-S3.3补充[同源TLS与进程监督配置](release-operations.md)、[备份恢复/回滚手册](backup-recovery.md)和可选`READINESS_ENABLED=true`的`/ready`探针；原`/health`仍仅检查存活。部署模板使用Linux host networking保留当前loopback及实例归属约束，不放宽地址范围；目标服务器、镜像构建/digest与正式TLS回归未完成，不能把模板当成已部署。初始化/迁移仍在宿主管理流程执行，应用容器只读取受限归属元数据。当前检查以progress为准。
+S3.3补充[同源TLS与进程监督配置](release-operations.md)、[备份恢复/回滚手册](backup-recovery.md)和可选`READINESS_ENABLED=true`的`/ready`探针；原`/health`仍仅检查存活。2026-12-07已完成目标空库部署、固定镜像核验及正式HTTPS工程验收，具体模式和边界见[服务器记录](server-deployment-2026-12-07.md)及[发布手册](../infra/release/README.md)。本文保留本地初始化流程；Linux host networking继续保留loopback及实例归属约束，初始化/迁移仍由宿主管理流程执行，应用容器只读取受限归属元数据。公网隐藏`/ready`，多用户/长期负载与跨服务器恢复仍待验收。
 
 S3.2生命周期迁移记录所有Checkpoint线程、删除屏障/请求/步骤、活动上传及向量写入、可关联trace。先停止旧版本API/Worker并确认执行已停止，部署迁移及新代码，再启用`pnpm run data:cleanup watch`；本机需配置专用STORAGE_ROOT与原有三个infra env文件。不能删数据库/卷回退迁移，不能在删除执行器运行时回退到未登记线程/操作的旧版本。真实trace删除可异步等待，历史不完整及未确认停止会保留WAITING。详见[部署与恢复边界](data-lifecycle.md)。
 
-S3.2身份接入需先应用账号/会话、基础设施owner及生命周期迁移（截至2026-12-05共33条），generate/build后再启用AUTH_ENABLED与精确HTTPS AUTH_ORIGIN；生产业务入口禁止开发身份。账号仅CLI通过stdin创建，新账号不继承开发数据/规则。真实Worker从持久Outbox识别账号owner；发布/对账显式SERVICE_OWNER_ID。详细步骤、前端F3.1发布顺序、系统owner和会话期限见[认证说明](auth.md)。仍只验证当前本地Compose归属，目标服务器部署待S3.3；回退需先关闭业务公网入口，保留账号/会话及迁移数据，不退回公网开发身份。
+S3.2身份接入需先应用账号/会话、基础设施owner及生命周期迁移（截至2026-12-05共33条），generate/build后再启用AUTH_ENABLED与精确HTTPS AUTH_ORIGIN；生产业务入口禁止开发身份。账号仅CLI通过stdin创建，新账号不继承开发数据/规则。真实Worker从持久Outbox识别账号owner；发布/对账显式SERVICE_OWNER_ID。详细步骤、前端F3.1发布顺序、系统owner和会话期限见[认证说明](auth.md)。目标环境已验证受限归属代理与单账号部署；新增账号需配置对应发布/对账实例。回退需先关闭业务公网入口，保留账号/会话及迁移数据，不退回公网开发身份。
 
 S3.1部署前应用报告迁移并generate/build；报告查询、重算、分析选择列表、SSE随现有TASK_API_ENABLED启用，固定开发身份仍禁止production。SSE反向代理需禁用缓冲，服务发送X-Accel-Buffering:no；连接期限/心跳/上限和数据回退说明见[报告说明](reports.md)。不删除旧产物或配置来解决迁移/环境问题。
 

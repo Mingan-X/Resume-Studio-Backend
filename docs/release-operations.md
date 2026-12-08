@@ -1,6 +1,6 @@
 # S3.3发布与进程运维
 
-D10确定单机Docker Compose、前后端同源。应用配置见[release Compose](../infra/release/compose.yaml)、[Dockerfile](../infra/release/Dockerfile)和[TLS代理模板](../infra/release/default.conf.template)。当前连接校验仍限定本项目loopback、端口、数据库/vhost、卷及网络；Linux Engine的host networking使应用容器继续使用这些已约束地址，不放宽到任意服务实例。此配置存在不代表目标服务器已部署，真实模型/embedding、浏览器TLS、Linux信号及目标环境容量仍待统一验收。
+D10确定单机Docker Compose、前后端同源。应用配置见[release Compose](../infra/release/compose.yaml)、[Dockerfile](../infra/release/Dockerfile)和[TLS代理模板](../infra/release/default.conf.template)。当前连接校验仍限定本项目loopback、端口、数据库/vhost、卷及网络；Linux Engine的host networking使应用容器继续使用这些已约束地址，不放宽到任意服务实例。2026-12-07目标环境已采用1Panel TLS及前端behind-panel覆盖上线，真实模型/embedding合成业务、浏览器TLS、Linux正常停机与隔离恢复通过，见[服务器记录](server-deployment-2026-12-07.md)及[实际发布入口](../infra/release/README.md)。人工质量、多用户/长期容量、整机灾备和后端跨版本回滚仍待验收。
 
 `pnpm run test:deployment`显式运行真实Docker CLI只读归属代理和就绪HTTP故障专项；保持串行。Windows fixture只适用于当前Docker Desktop Linux Engine管道，Linux分支使用/var/run/docker.sock，其他远端/Rootless引擎未验证。
 
@@ -57,4 +57,4 @@ SIGTERM转发给当前子进程，15秒未退出则强杀，Compose预留20秒�
 
 维护者提供目标服务器后，先记录硬件/OS/磁盘、镜像、Git SHA、依赖锁与配置版本。串行运行基础测试3次、完整集成2次，原生Qdrant对照与默认Docker结果分开；逐轮保留失败，不以重新跑通覆盖旧结果。另核对同批次默认Docker Qdrant创建耗时是否满足原5秒要求，不能用现行15秒请求上限下通过替代L2解除。SocketTimeout根因仍未确认。全部成功且维护者核对后才改变L1/L2状态。
 
-目标服务器尚未提供，以上目标回归、正式TLS/部署/回滚验证本阶段延后；本地已执行结果和失败只记录在[进度](progress.md)，不写成目标环境通过。
+2026-12-07已执行上述目标回归：主发布基础3×160、完整集成2×154，Qdrant集合创建137ms；最终解析补丁隔离基础3×160、解析专项10×8。正式HTTPS、隔离恢复、前端回退、Worker正常停机和重启持久化通过。目标复核满足原L1/L2要求，本机历史限制保留；未执行整机断电、跨服务器恢复及后端跨版本回滚。逐次结果和失败见[进度](progress.md)与[服务器记录](server-deployment-2026-12-07.md)，不扩大验收范围。

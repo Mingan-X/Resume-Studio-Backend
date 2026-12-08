@@ -12,17 +12,19 @@ Resume-Studio/
 
 ## 当前状态
 
-2026-12-05本机收尾已补齐简历名称/解析状态和报告名次/格式展示，完成100条合成JD真实索引及重建、3份合成PDF分析和最终前后端回归。已做项、解决的问题及仍待人工/规模费用/目标环境/镜像扫描的项目见[收尾清单](docs/local-completion-2026-12-05.md)。
+**截至2026-12-08，S1.1–S1.4已完成，S2.1–S3.4的可执行开发已实现；2026-12-07完成空库公网部署及约定工程验收，人工质量与最终统一验收仍待完成。** 入口为 https://resume.minganx.top 。报告、重算revision、SSE、账号会话、所有权与保留/删除执行器均已接线。部署变更按阶段流程集成到 `develop`，`master` 仍待维护者统一验收后合并。
 
-**已完成 S1.1–S1.4；S2.1–S3.4的可执行开发部分完成，待统一验收。报告、查询/重算revision、SSE、账号会话、所有权与保留/删除执行器已接线；S3.3增加评测准备、故障与恢复实验、依赖审计及发布配置，S3.4完成运行角色与业务目录整理。PackyAPI/百炼已通过合成样本真实链路，人工质量和目标部署仍待验收，逐次验证以progress为准，不将本地装配视为公网部署验收。**
+线上后端为 `d787940`，前端为 `2e01b7f`；文档提交及分支集成不改变运行版本。100条合成岗位真实索引成功；6岗位、36项要求的合成简历分析33.1秒SUCCEEDED，14条SSE及7条可读trace通过核验。目标HTTPS、登录/CSRF、上传、报告重算、隔离恢复、前端回退及重启持久化通过；完整结果及镜像身份见[服务器部署记录](docs/server-deployment-2026-12-07.md)，运维入口见[发布手册](infra/release/README.md)。
 
-2026-12-05本机验收发现的依赖安全告警与匹配证据误判已修复并复验：两仓库audit归零，analysis-v4通过正反样本与页面验证。人工质量和目标环境仍待验收；逐次结果见[修复记录](docs/repair-2026-12-05.md)，原失败证据见[本机验收记录](docs/acceptance-2026-12-05.md)。
+仍待人工Rubric审核、准确率/Recall@K、真实费用、多用户/长期负载、读屏和全机/跨服务器恢复等验收；本次成功报告六维均为unknown，工程成功不代表语义质量通过。当前生产按单账号配置发布/对账进程，分析最多40项判断，100岗位全范围可能预算截断。镜像扫描保留Compose二进制的限定漏洞例外，2027-01-06到期。阶段状态和剩余门禁见[路线图](docs/development-roadmap.md)与[开发进度](docs/progress.md)。
 
-S1.3 附已知环境限制L1：本机项目与Docker数据位于机械硬盘，构建后首次运行 `pnpm test` 时API启动用例可能超过8秒而失败。S1.4 附已知环境限制L2：默认Docker Qdrant创建集合曾超过5秒；2026-11-27维护者授权适当放宽Qdrant请求，先改为10秒，S2.4实测11.93秒后调整为15秒，操作/任务原总期限不变。新上限下通过不代表旧5秒性能目标已达成，两项限制仍在目标环境复核。逐次失败、修复与检查结果见[开发进度](docs/progress.md)。基础/集成测试入口均串行，不放宽原行为断言。
+2026-12-05本机的展示补齐、100条合成JD索引及3份合成PDF分析见[收尾清单](docs/local-completion-2026-12-05.md)；依赖安全和analysis-v4证据误判修复见[修复记录](docs/repair-2026-12-05.md)。这些历史记录中的目标部署待办已由12月7日记录更新，原失败证据保留。
+
+本机机械硬盘冷启动L1和Qdrant创建耗时L2的历史限制保留。12月7日目标环境主发布通过基础3×160、完整集成2×154及Qdrant创建137ms的复核，满足原5秒创建目标；最终解析补丁另通过隔离基础3×160、解析专项10×8。本机现行15秒Qdrant请求上限及任务总期限未改变，目标通过不等于本机硬件限制消失。
 
 已有能力（运行范围以进度记录为准）：
 
-- S3.3发布准备：[20份合成简历/100条JD与人工评测脚本](docs/quality-evaluation.md)、[故障窗口](docs/fault-injection.md)、[本地创建任务性能](docs/performance.md)、[隔离备份恢复](docs/backup-recovery.md)、[依赖安全/许可证审计](docs/dependency-audit.md)、[同源TLS与进程监督模板](docs/release-operations.md)。`/ready`可选检查DB与业务队列；没有真实质量指标，模板/本地试验不等于目标服务器已上线。
+- S3.3评测与发布：[20份合成简历/100条JD与人工评测脚本](docs/quality-evaluation.md)、[故障窗口](docs/fault-injection.md)、[本地创建任务性能](docs/performance.md)、[隔离备份恢复](docs/backup-recovery.md)、[依赖安全/许可证审计](docs/dependency-audit.md)、[同源TLS与进程监督](docs/release-operations.md)。目标部署已通过约定工程验收，人工质量指标仍缺失；`/ready`可选检查DB与业务队列，公网入口隐藏该探针。
 
 - [账号与会话](docs/auth.md)：本地账号CLI、Secure/HttpOnly Cookie、CSRF/Origin、生产会话身份及请求限制；[数据生命周期](docs/data-lifecycle.md)：账号简历30天保留、全部业务数据删除并保留账号、停止证据与持久步骤重入。清理须显式启动受监督命令，旧历史不完整/外部状态不明保留待核实。
 
@@ -32,7 +34,7 @@ S1.3 附已知环境限制L1：本机项目与Docker数据位于机械硬盘，�
 
 - [S2.4分析链路](docs/analysis-workflow.md)：POST /api/v1/analyses冻结授权输入与Outbox；官方Checkpoint恢复业务图、共享抽取缓存、六维合法状态/Rubric映射、冻结候选、逐项证据校验、400唯一要求预算、显式部分失败及真实阶段事件。显式tasks:consume:analysis/analysis:reconcile，正式模型配置不作假模型兜底；当前工程链路已通过真实PackyAPI/百炼合成样本与确定性故障回归，新任务成功/部分成功已有报告，历史任务仍可reportId=null。
 
-- S2.3内部岗位召回链路：[合成语料/技能字典/关键词与RRF](docs/job-recall.md)、[版本化索引及故障恢复](docs/job-index.md)、[冻结候选](docs/candidate-sets.md)。工程测试使用真实PostgreSQL/RabbitMQ/Qdrant及显式合成embedding，不代表真实模型质量；[百炼适配器](docs/embedding.md)已通过真实接口和本机合成岗位索引，完整语料索引与[人工Recall@K](docs/recall-evaluation.md)仍延后。召回经S2.4业务图接入，暂无独立召回HTTP。
+- S2.3内部岗位召回链路：[合成语料/技能字典/关键词与RRF](docs/job-recall.md)、[版本化索引及故障恢复](docs/job-index.md)、[冻结候选](docs/candidate-sets.md)。工程测试使用真实PostgreSQL/RabbitMQ/Qdrant及显式合成embedding，不代表真实模型质量；[百炼适配器](docs/embedding.md)已通过真实接口，本机及目标环境100条合成岗位索引成功，[人工Recall@K](docs/recall-evaluation.md)仍待验收。召回经S2.4业务图接入，暂无独立召回HTTP。
 
 - JOB_API_ENABLED显式本地岗位API：草稿与要求编辑、完整权重/硬门槛确认、不可变发布及事务Outbox/真实JobIndexTask，列表和版本详情；缺少匹配embedding配置时真实任务保持待执行，合成消费者不能标READY。
 - 正式rubric-v1（AI_DRAFT/PENDING_REVIEW）导入与六维完整等级加载；JD抽取建议经有界模型端口/证据校验且不写回草稿。OpenAI兼容ChatOpenAI适配器已通过PackyAPI真实结构化输出与JD建议验证，缺配置明确不可用。
@@ -63,10 +65,10 @@ PDF/DOCX 文本解析 → 六维画像 → 结构化技能关键词与 Dense Vec
 
 ## 技术栈
 
-| 用途 | 当前已接入 | 规划接入 |
+| 用途 | 当前已接入 | 后续验收 |
 |---|---|---|
-| 服务与校验 | Node.js 24.22.3、TypeScript 6.0.3、NestJS 12.6.0、Zod 4.6.7；报告/会话/生命周期HTTP与同源OpenAPI | 目标环境TLS与公开部署验收 |
-| 数据与消息 | PostgreSQL 16.15、Prisma 7.10.1、RabbitMQ 4.4.0、Qdrant 1.20.2；事务Outbox、发布/消费/重试、对账、确定性评分/报告与Checkpoint隔离 | 目标环境恢复与容量验收 |
+| 服务与校验 | Node.js 24.22.3、TypeScript 6.0.3、NestJS 12.6.0、Zod 4.6.7；报告/会话/生命周期HTTP、同源OpenAPI及目标环境HTTPS | 多用户与长期负载 |
+| 数据与消息 | PostgreSQL 16.15、Prisma 7.10.1、RabbitMQ 4.4.0、Qdrant 1.20.2；事务Outbox、发布/消费/重试、对账、确定性评分/报告与Checkpoint隔离；目标环境隔离恢复 | 全机/跨服务器恢复与容量 |
 | AI 工作流与观测 | LangGraph 1.7.5、LangChain core 1.5.1、PostgreSQL Checkpointer 1.1.4、Langfuse SDK 6.1.1/本地服务4.84.0、OTel 2.x、业务分析图、ChatOpenAI 1.8.5；工程回归及PackyAPI/百炼合成样本真实链路 | 人工质量评测、大样本稳定性与真实费用验收 |
 | 工程工具 | pnpm 12.x、ESLint、Node test runner、Docker Compose | — |
 
