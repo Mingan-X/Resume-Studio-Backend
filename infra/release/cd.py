@@ -121,7 +121,9 @@ def migrations(directory):
     root = directory/'prisma/migrations'
     if not root.is_dir():
         raise ValueError('Migration manifest is missing')
-    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+    # The initial release was staged from Windows. Compare Git-equivalent line
+    # endings only; never rewrite migration files or execute them in this path.
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
             for p in root.rglob('*') if p.is_file()}
 
 
