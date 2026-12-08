@@ -14,7 +14,9 @@
 
 ## 发布步骤
 
-1. 在阶段分支运行检查并推送。`Build release image`在GitHub Actions构建Linux镜像，运行基础测试和Trivy检查，通过后推送GHCR。工作流不会直接覆盖线上服务。
+2026-12-08新增稳定分支自动发布：后端master运行Backend release，前端main运行Frontend release；完整CI通过后才构建/传递产物并在production环境自动激活，验证失败恢复原应用版本。受限SSH身份、跨仓库锁、迁移门禁和证据见[CI/CD](../../docs/ci-cd.md)。下面保留管理员发布与带迁移版本的操作入口。
+
+1. 在阶段分支运行检查并推送，经审查合入稳定分支。后端工作流构建Linux镜像，运行基础测试和Trivy检查，通过后推送GHCR；随后部署job只发布当前稳定分支的固定版本。
 2. 明确选择成功工作流的完整Git SHA和镜像digest；暂存对应后端/前端源码、生产前端产物并校验hash。使用临时GHCR登录拉取镜像后退出，运行中不需要仓库凭证。
 3. 在服务器生成候选JSON，仅包含`backend`、`frontend`（40位SHA）和`image`（固定digest）。应用配置和模型预算独立保存在受限目录，不随发布覆盖。
 4. 首次发布由管理流程执行基础设施provision、Prisma迁移、Checkpoint与队列setup、账号/规则初始化及目标环境验收。应用容器不持有管理员凭证或Docker socket；初始化/测试临时容器在验收后删除。

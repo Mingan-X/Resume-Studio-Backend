@@ -1,5 +1,10 @@
 name: Code and contracts
-on: [push, pull_request]
+on:
+  push:
+    branches: [develop, 'feature/**']
+  pull_request:
+    branches: [develop, master]
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -20,3 +25,4 @@ jobs:
       - run: pnpm run lint
       - run: pnpm test
       - run: pnpm run openapi:check
+      - run: python3 -m unittest discover -s test/release -p 'test_*.py'
